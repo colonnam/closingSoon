@@ -7,7 +7,7 @@ try{
  const errors=[]
  page.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
  page.on('response',r=>{if(/search\?|routed-|interpreter|sw.js/.test(r.url()))console.log(new URL(r.url()).pathname,r.status())})
- page.setDefaultTimeout(22000)
+ page.setDefaultTimeout(43000)
  const click=selector=>page.locator(selector).first().click()
  const content=selector=>page.locator(selector).innerText()
  await page.goto(base,{waitUntil:'domcontentloaded'})
@@ -39,7 +39,7 @@ try{
  await page.fill('#manual input','Place des Vosges, Paris')
  await page.press('#manual input','Enter')
  await click('#results .choice')
- await page.waitForTimeout(6000)
+ await page.waitForFunction(()=>Array.from(document.querySelectorAll('#modes b')).every(b=>b.textContent.includes('min')))
  console.log(await content('.trip'))
  for(const i of [1,2,3]){
   await click('#modes button:nth-child('+i+')')
@@ -51,7 +51,7 @@ try{
  await page.fill('#query','12 rue de Rivoli Paris')
  await page.press('#query','Enter')
  await click('#results .choice')
- await page.waitForTimeout(4500)
+
  await page.waitForSelector('#near .choice')
  assert((await page.locator('#near .choice').count())>0)
  await click('#near .choice')

@@ -45,7 +45,10 @@ export async function search(query){
 }
 
 export async function nearby(p){
-  const query='[out:json][timeout:10];nwr["shop"](around:250,'+p.lat+','+p.lon+');out center 80;'
+  const dy=250/111200
+  const dx=dy/Math.max(0.01,Math.cos(p.lat*Math.PI/180))
+  const bounds=[p.lat-dy,p.lon-dx,p.lat+dy,p.lon+dx].map(n=>n.toFixed(5))
+  const query='[out:json][timeout:12];nwr["shop"]('+bounds.join(',')+');out center 80;'
   const params='?data='+encodeURIComponent(query)
   let data
   try{
@@ -61,5 +64,5 @@ export async function nearby(p){
     const street=[t['addr:housenumber'],t['addr:street'],t['addr:city']].filter(Boolean).join(' ')
     const business=place(t.name||t.brand||'Commerce',street || 'À '+meters+' m de '+p.name,point.lat,point.lon,t,p.address)
     return {...business,meters}
-  }).sort((a,b)=>a.meters-b.meters).slice(0,20)
+  }).filter(shop=>shop.meters<=250).sort((a,b)=>a.meters-b.meters).slice(0,20)
 }
