@@ -11,6 +11,8 @@ try{
  const click=selector=>page.locator(selector).first().click()
  const read=selector=>page.locator(selector).innerText()
  await page.goto(base,{waitUntil:'domcontentloaded'})
+ await page.waitForSelector('#demo')
+ await click('#demo')
  await page.waitForSelector('#distance')
  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
  for(const width of [320,375,430,768,1024]){

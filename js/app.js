@@ -1,3 +1,11 @@
+import {prefs,favorites as favoriteList,recent as history,remember,applyTheme,step,coordinates} from './core/storage.js'
+import {navigate,navigation as initNavigation} from './core/navigation.js'
+import {formatClock} from './schedule.js'
+import {share,toast,escape as esc} from './ui.js'
+import {initPlaces,homeView,favoritesView,addressResults,rank,updateShop} from './views/places.js'
+import {settingsView} from './views/settings.js'
+import {clearView,renderPlanner,addSteps,openPlan,importTrip,pulse} from './planner/runner.js'
+import {editStep} from './planner/controls.js'
 import {$,active,choice,close,load,modal,save} from './ui.js'
 import {example} from './example.js'
 import {clock,minute,schedule} from './schedule.js'
@@ -8,10 +16,20 @@ import {navigation,route} from './routing.js'
 import {draw} from './map.js'
 import {editor} from './editor.js'
 
-let store,plan,start,mode=0,journeys=[],generation=0,dayKey
+let store,plan,start,mode=prefs.mode,journeys=[],generation=0,dayKey
 const modes=[...$('modes').children]
-const favoriteList=load('favorites',[])
-const history=load('history',[])
+formatClock(prefs.format==='12')
+$('theme').onclick=()=>{
+  prefs.theme=document.documentElement.classList.contains('dark')?'light':'dark'
+  save('prefs',prefs)
+  applyTheme()
+  formatClock(prefs.format==='12')
+}
+function setWanted(value){
+  if(!$('wanted').querySelector('[value="'+Number(value)+'"]'))$('wanted').add(new Option(Number(value)+' min',Number(value)))
+  $('wanted').value=value
+}
+
 const same=p=>p.lat===store.lat && p.lon===store.lon && p.name===store.name
 const now=()=>Date.now()
 
@@ -21,12 +39,14 @@ function parse(p){
 
 function tick(){
   const time=now()
+  pulse()
+  $('time').textContent=clock(time,Intl.DateTimeFormat().resolvedOptions().timeZone)
+  if(!store||$('shop').hidden)return
   const key=new Date(time).toLocaleDateString('fr-FR',{timeZone:store.zone})
   if(key!==dayKey){
     plan=parse(store)
     dayKey=key
   }
-  $('time').textContent=clock(time,Intl.DateTimeFormat().resolvedOptions().timeZone)
   paint(plan,store.zone,time,journeys[mode])
 }
 
@@ -38,11 +58,19 @@ function favorite(){
 
 function show(p){
   store=p
+  $('shopMeta').textContent=p.demo?'Simulation':p.fetched?'Récupéré le '+new Date(p.fetched).toLocaleString('fr-FR'):'Date inconnue'
+  $('changeHours').hidden=!p.hours
+  $('syncStore').hidden=p.demo||p.lat==null||!!p.manual
+  $('defaultsStore').textContent='Visite · '+(p.duration??prefs.visit)+' min · Priorité '+(p.priority??prefs.priority)+'/10'
+  setWanted(p.duration??prefs.visit)
+  save('current',p)
   dayKey=null
   $('store').textContent=p.name
   $('address').textContent=p.label
   $('source').textContent=p.demo?'Exemple interactif':p.manual?'Horaires saisis':p.lat==null?'Saisie manuelle':'OpenStreetMap'
   $('hours').childNodes[1].textContent=p.hours&&parse(p)?'Voir les horaires':'Saisir les horaires'
+  $('addShop').hidden=p.demo||!coordinates(p)
+  $('shareShop').hidden=p.demo||!coordinates(p)
   if(!p.demo){
     const recent=history.findIndex(same)
     if(recent>=0) history.splice(recent,1)
@@ -61,10 +89,18 @@ function show(p){
 
 function pick(p){
   close()
+  const saved=[...favoriteList,...history].find(item=>item.lat===p.lat&&item.lon===p.lon&&item.name===p.name)
+  if(saved){
+    const preferences=Object.fromEntries(['priority','duration','min','max','auto'].filter(key=>saved[key]!=null).map(key=>[key,saved[key]]))
+    p={...p,...preferences}
+    if(saved.manual)p={...p,hours:saved.hours,manual:saved.manual,zone:saved.zone,fetched:saved.fetched}
+  }
+  mode=prefs.mode
   $('query').value=''
   start=p.demo?{demo:true,lat:48.8555,lon:2.36555,name:'Place des Vosges, Paris'}:undefined
   journeys=[]
   show(p)
+  navigate('shop')
   calculate()
 }
 
@@ -72,7 +108,7 @@ $('demo').onclick=()=>{
   const finish=new Date()
   finish.setSeconds(0,0)
   finish.setMinutes(finish.getMinutes()+138)
-  pick({...example,hours:clock(finish-10*60*minute,example.zone)+'-'+clock(finish,example.zone)})
+  pick({...example,hours:clock(finish-10*60*minute,example.zone,true)+'-'+clock(finish,example.zone,true)})
 }
 $('favorite').onclick=()=>{
   const index=favoriteList.findIndex(same)
@@ -81,54 +117,44 @@ $('favorite').onclick=()=>{
   save('favorites',favoriteList)
   favorite()
 }
-$('saved').onclick=()=>{
-  const box=modal('Mes favoris')
-  if(!favoriteList.length) box.textContent='Utilise le cœur à côté du magasin pour le retrouver ici.'
-  favoriteList.forEach(p=>choice(box,p.name,p.label,()=>pick(p)))
-  if(history.length){
-    box.insertAdjacentHTML('beforeend','<div class="between"><h3>Recherches récentes</h3><button id="clear">Effacer</button></div>')
-    $('clear').onclick=()=>{
-      history.length=0
-      save('history',[])
-      $('saved').click()
-    }
-    history.forEach(p=>choice(box,p.name,p.label,()=>pick(p)))
-  }
-}
+$('saved').onclick=()=>navigate('favorites')
+$('back').onclick=()=>navigate('home')
 $('hours').onclick=()=>editor(store,plan,p=>{
   schedule(p,now())
   show(p)
 })
-
-async function listNearby(p){
-  modal('Commerces à proximité','<div id="near"></div><div id="direct"></div>')
-  const box=$('near')
-  box.textContent='Recherche dans un rayon de 250 m…'
-  choice($('direct'),'Utiliser cette adresse',p.full,()=>pick(p))
+$('changeHours').onclick=()=>{$('hours').click();$('edit').click()}
+$('defaultsStore').onclick=()=>editStep(step(store),p=>show(p))
+$('syncStore').onclick=async e=>{
+  const button=e.currentTarget
+  const p=store
+  button.disabled=true
   try{
-    const rows=await nearby(p)
-    if(!active(box)) return
-    box.textContent=rows.length?'':'Aucun commerce trouvé à proximité.'
-    rows.forEach(shop=>choice(box,shop.name,shop.label+(shop.hours?' · Horaires disponibles':''),()=>pick(shop)))
-  }catch(e){box.textContent=e.message}
+    const fresh=await updateShop(p)
+    if(store===p)show(fresh)
+    toast('Horaires à jour')
+  }catch(e){toast(e.message)}
+  finally{button.disabled=false}
 }
+$('shareShop').onclick=()=>share(store.name,{store})
+$('addShop').onclick=()=>addSteps([store])
 
 async function results(query,departure=false){
   modal(departure?'Choisis ton départ':'Choisis un magasin','<div id="results"></div>')
   const box=$('results')
   box.textContent='Recherche en cours…'
   try{
-    const rows=await search(query)
+    const rows=rank(await search(query))
     if(!active(box)) return
     box.textContent=rows.length?'':'Aucun résultat. Essaie avec la rue et la ville.'
     for(const p of rows){
-      choice(box,p.name,p.full,()=>{
+      choice(box,p.name,p.sub,()=>{
         if(departure){
           close()
           start={name:p.name,lat:p.lat,lon:p.lon}
           calculate()
         }else if(p.business) pick(p)
-        else listNearby(p)
+        else addressResults(p,pick)
       })
     }
   }catch(e){box.textContent=e.message}
@@ -234,8 +260,67 @@ $('help').onclick=()=>modal('Aide et confidentialité',`
 <p>Recherche un commerce avec sa ville ou une adresse. Vérifie les horaires auprès du magasin les jours fériés. Le compteur suit le créneau en cours, y compris les pauses. Les heures sont locales au magasin.</p>
 <p>L’exemple utilise des horaires fictifs et des tracés OSRM enregistrés. Les trajets réels sont estimés par OSRM sans trafic en direct. Recalcule après un déplacement.</p>
 <p>Nominatim reçoit les recherches, Overpass les coordonnées des adresses explorées, OpenStreetMap les zones visibles et OSRM les points du trajet. Google Maps s’ouvre sur demande. <a href="https://routing.openstreetmap.de/about.html">Données de routage</a></p>
-<p>Favoris, derniers magasins et thème restent dans ce navigateur. La position de départ est conservée en mémoire jusqu’au changement de magasin ou au rechargement.</p>
+<p>Les favoris, recherches, adresses et parcours restent sur cet appareil. Le suivi enregistre le départ et les positions que tu actualises. Les liens partagés contiennent les adresses choisies. Tu peux effacer ou exporter ces données dans les réglages.</p>
 <a href="https://github.com/colonnam/closingSoon">Code et licences</a>`)
-$('demo').click()
+initPlaces({pick,add:addSteps,open:openPlan})
+function shared(){
+  if(!location.hash.startsWith('#share='))return
+  try{
+    const content=JSON.parse(decodeURIComponent(location.hash.slice(7)))
+    window.history.replaceState(null,'',location.pathname+'#home')
+    if(content.plan)return importTrip(content.plan)
+    const p=content.store
+    if(!p||typeof p.name!=='string'||!coordinates(p))throw Error('Magasin invalide')
+    new Intl.DateTimeFormat('fr',{timeZone:p.zone})
+    pick(p)
+  }catch(e){toast('Lien invalide · '+e.message)}
+}
+initNavigation(page=>{
+  clearView()
+  if(page==='home')homeView()
+  if(page==='favorites')favoritesView()
+  if(page==='settings')settingsView()
+  if(page==='planner')renderPlanner()
+  if(page==='shop'){
+    if(!store){
+      const last=load('current',null)
+      if(!last)return navigate('home')
+      return pick(last)
+    }
+    tick()
+    requestAnimationFrame(displayRoute)
+  }
+  shared()
+})
+for(const event of ['offline','online']){
+  window.addEventListener(event,()=>{
+    toast(navigator.onLine?'Connexion rétablie':'Hors connexion · données enregistrées')
+    if(!navigator.onLine || !store || $('shop').hidden || !start)return
+    if(journeys.some(j=>j?.error))calculate()
+  })
+}
 setInterval(tick,1000)
-if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{})
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('message',event=>{
+    if(event.data==='planner')navigate('planner')
+  })
+  let reloading=false
+  let hadController=Boolean(navigator.serviceWorker.controller)
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(hadController && !reloading){reloading=true;location.reload()}
+    hadController=true
+  })
+  navigator.serviceWorker.register('./sw.js').then(registration=>{
+    function offer(){
+      if(registration.waiting && navigator.serviceWorker.controller){
+        const banner=document.querySelector('#updateNotice')
+        banner.hidden=false
+        banner.querySelector('button').onclick=()=>registration.waiting.postMessage('update')
+      }
+    }
+    offer()
+    registration.addEventListener('updatefound',()=>{
+      registration.installing?.addEventListener('statechange',offer)
+    })
+  }).catch(()=>{})
+}

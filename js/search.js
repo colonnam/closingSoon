@@ -4,7 +4,8 @@ import {services} from './config.js'
 const cache = new Map()
 const queues = new Map()
 export async function request(url,cacheable=false){
-  if(cache.has(url)) return cache.get(url)
+  const cached=cache.get(url)
+  if(cached && (Date.now()-cached.time<900000 || !navigator.onLine))return cached.data
   const host = new URL(url).host
   const queue = queues.get(host) || Promise.resolve()
   const pending = queue.then(async ()=>{
@@ -12,7 +13,10 @@ export async function request(url,cacheable=false){
     if(response.status===429) throw Error('Trop de demandes. Réessaie dans une minute.')
     if(!response.ok) throw Error('Service indisponible. Réessaie dans quelques instants.')
     const data = await response.json()
-    if(cacheable) cache.set(url,data)
+    if(cacheable){
+      if(cache.size>70)cache.delete(cache.keys().next().value)
+      cache.set(url,{time:Date.now(),data})
+    }
     return data
   })
   queues.set(host,pending.catch(()=>{}).then(()=>new Promise(resolve=>setTimeout(resolve,1100))))
@@ -25,11 +29,15 @@ export async function request(url,cacheable=false){
 }
 
 function place(name,label,lat,lon,tags,address){
-  return {name,label,lat,lon,address,zone:lookup(lat,lon),hours:tags?.opening_hours || '',business:!!(tags?.shop || tags?.amenity || tags?.opening_hours)}
+  return {name,label,lat,lon,address,fetched:Date.now(),category:tags?.shop||tags?.amenity||'',zone:lookup(lat,lon),hours:tags?.opening_hours || '',business:!!(tags?.shop || tags?.amenity || tags?.opening_hours)}
 }
 
-export async function search(query){
+export async function search(query,center){
   const params = new URLSearchParams({q:query.trim(),format:'jsonv2',addressdetails:1,extratags:1,limit:8,'accept-language':'fr'})
+  if(center){
+    const {lat,lon}=center
+    params.set('viewbox',[lon-0.1,lat+0.1,lon+0.1,lat-0.1].join(','))
+  }
   const rows = await request(services.search+'?'+params,true)
   return rows.map(row=>{
     const a=row.address || {}
@@ -38,17 +46,30 @@ export async function search(query){
     const title = row.name || street || row.display_name.split(',')[0]
     const label = [street===title?'':street,city,a.country].filter(Boolean).join(', ')
     const p = place(title,label || row.display_name,+row.lat,+row.lon,row.extratags,a)
+    p.category ||= row.type
     p.business ||= ['shop','amenity','tourism','office'].includes(row.category)
     p.full = row.display_name
     return p
   })
 }
 
-export async function nearby(p){
-  const dy=250/111200
+export async function nearby(p,radius=250,category="all"){
+  const dy=radius/111200
   const dx=dy/Math.max(0.01,Math.cos(p.lat*Math.PI/180))
   const bounds=[p.lat-dy,p.lon-dx,p.lat+dy,p.lon+dx].map(n=>n.toFixed(5))
-  const query='[out:json][timeout:12];nwr["shop"]('+bounds.join(',')+');out center 80;'
+  const filters={
+    all:['["shop"]','["amenity"~"^(pharmacy|restaurant|fast_food|bank|post_office|cafe)$"]'],
+    food:['["shop"~"^(supermarket|convenience|greengrocer|butcher|deli)$"]'],
+    pharmacy:['["amenity"="pharmacy"]','["shop"="chemist"]'],
+    bakery:['["shop"~"^(bakery|pastry)$"]'],
+    clothes:['["shop"~"^(clothes|shoes|fashion|jewelry|bag)$"]'],
+    sport:['["shop"~"^(sports|bicycle|outdoor)$"]'],
+    diy:['["shop"~"^(doityourself|hardware|garden_centre)$"]'],
+    restaurant:['["amenity"~"^(restaurant|fast_food|cafe)$"]'],
+    services:['["amenity"~"^(post_office|bank|atm)$"]']
+  }
+  const targets=filters[category].map(filter=>'nwr'+filter+'('+bounds.join(',')+');')
+  const query='[out:json][timeout:12];('+targets.join('')+');out center 80;'
   const params='?data='+encodeURIComponent(query)
   let data
   try{
@@ -58,11 +79,36 @@ export async function nearby(p){
     data=await request(services.backup+params,true)
   }
   if(!data.elements?.length && data.remark) throw Error('Recherche incomplète. Réessaie plus tard.')
-  return data.elements.map(item=>{
+  return unique(data.elements.map(item=>{
     const t=item.tags, point=item.center||item
     const meters=Math.round(Math.hypot((point.lat-p.lat)*111200,(point.lon-p.lon)*111200*Math.cos(p.lat*Math.PI/180)))
     const street=[t['addr:housenumber'],t['addr:street'],t['addr:city']].filter(Boolean).join(' ')
     const business=place(t.name||t.brand||'Commerce',street || 'À '+meters+' m de '+p.name,point.lat,point.lon,t,p.address)
-    return {...business,meters}
-  }).filter(shop=>shop.meters<=250).sort((a,b)=>a.meters-b.meters).slice(0,20)
+    return {...business,meters,osm:item.type[0].toUpperCase()+item.id}
+  }).filter(shop=>shop.meters<=radius).sort((a,b)=>a.meters-b.meters).slice(0,40))
+}
+
+export function distance(a,b){
+  return Math.round(Math.hypot((a.lat-b.lat)*111200,(a.lon-b.lon)*111200*Math.cos(a.lat*Math.PI/180)))
+}
+export function unique(rows){
+  const seen=[]
+  for(const p of rows){
+    if(!seen.some(q=>q.name.toLowerCase()===p.name.toLowerCase() && distance(p,q)<30))seen.push(p)
+  }
+  return seen
+}
+
+export async function refreshHours(shop){
+  if(shop.manual)throw Error('Horaires modifiés localement. Utilise l’éditeur pour les corriger.')
+  if(shop.osm && /^[NWR][0-9]+$/.test(shop.osm)){
+    const kind={N:'node',W:'way',R:'relation'}[shop.osm[0]]
+    const data=await request(services.nearby+'?data='+encodeURIComponent('[out:json];'+kind+'('+shop.osm.slice(1)+');out tags;'))
+    if(data.elements?.[0]?.tags?.opening_hours)return {...shop,hours:data.elements[0].tags.opening_hours,fetched:Date.now()}
+  }
+  cache.clear()
+  const matches=await search(shop.full||shop.name+' '+shop.label)
+  const found=matches.find(p=>distance(shop,p)<40 && p.name===shop.name && p.hours)
+  if(!found)throw Error('Horaires indisponibles. Vérifie auprès du commerce.')
+  return {...shop,hours:found.hours,fetched:Date.now()}
 }

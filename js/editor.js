@@ -1,5 +1,5 @@
 import {$,modal,close} from './ui.js'
-import {weeklyHours,days} from './schedule.js'
+import {weeklyHours,days,formatClock,twelve,schedule} from './schedule.js'
 
 export function editor(store,plan,apply){
   modal('Horaires de la semaine','<div id="week"></div><p id="zone"></p><button class="primary" id="edit">Modifier les horaires</button>')
@@ -15,6 +15,11 @@ export function editor(store,plan,apply){
     $('week').append(row)
   })
   $('edit').onclick=()=>{
+    const useTwelve=twelve
+    try{
+      formatClock(false)
+      if(plan)plan=schedule(store,Date.now())
+    }finally{formatClock(useTwelve)}
     modal('Modifier les horaires',`<form id="editForm">
     <p>Indique les heures locales. Une fin avant le début correspond au lendemain. Laisse vide les jours fermés. Pour 24 h/24, saisis 00:00 aux deux extrémités.</p>
     <label>Fuseau horaire <input id="zone" required></label>
@@ -61,7 +66,7 @@ export function editor(store,plan,apply){
         const hours=weeklyHours(manual)
         const zone=$('zone').value.trim()
         new Intl.DateTimeFormat('fr',{timeZone:zone})
-        apply({...store,manual,hours,zone})
+        apply({...store,manual,hours,zone,fetched:Date.now()})
         close()
       }catch{$('bad').textContent='Vérifie les horaires et le fuseau, par exemple Europe/Paris.'}
     }

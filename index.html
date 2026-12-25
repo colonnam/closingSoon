@@ -2,28 +2,42 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Calcule ton heure limite de départ et organise tes courses à pied, à vélo ou en voiture selon les fermetures, tes priorités et ton temps sur place.">
+<meta property="og:title" content="ClosingSoon — Planifier ses courses">
+<meta property="og:description" content="Choisis tes magasins, les durées et les priorités pour arriver avant la fermeture.">
+<meta property="og:image" content="https://colonnam.github.io/closingSoon/assets/share.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
 <title>ClosingSoon — Arriver avant la fermeture</title>
 <meta name="theme-color" content="#6943eb">
 <link rel="icon" href="assets/logo.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/mobile.css">
 <script defer src="vendor/leaflet.js"></script>
 <script defer src="vendor/app.js"></script>
 </head>
 <body>
 <header><nav>
-<a href="./" class="brand"><img width="40" height="40" src="assets/logo.svg" alt="">ClosingSoon</a>
+<a href="#home" class="brand"><img width="40" height="40" src="assets/logo.svg" alt="">ClosingSoon</a>
 <span id="local"><i data-icon="Clock3"></i><time id="time"></time></span>
 <button aria-label="Mes favoris" id="saved"><i data-icon="Heart"></i><span>Mes favoris</span></button>
 <button id="theme" class="round" aria-label="Changer de thème"><i data-icon="Moon"></i></button>
 </nav></header>
 <main>
-<form id="searchBox" role="search">
+<section id="home"><div class="welcome"><h1>Encore le temps <em>?</em></h1><div id="finder"><form id="searchBox" role="search">
 <i data-icon="Search"></i><input id="query" type="search" aria-label="Nom ou adresse du magasin" placeholder="Magasin ou adresse…" minlength="3" required>
 <button aria-label="Rechercher" class="primary"><span>Rechercher</span><i data-icon="ArrowRight"></i></button>
-</form>
+</form></div><div class="quick"><button id="aroundInitial">Autour de moi</button><a class="primary" href="#planner">Planifier un parcours</a></div></div></section>
+<section id="favorites" hidden></section>
+<section id="planner" hidden></section>
+<section id="settings" hidden></section>
+<section id="shop" hidden>
+
+<div class="between shopActions"><button id="back"><i data-icon="ChevronLeft"></i>Retour</button><button id="shareShop" aria-label="Partager le magasin"><i data-icon="Share2"></i></button><button id="addShop"><i data-icon="Plus"></i>Ajouter au parcours</button></div>
 <section class="card hero" id="hero">
 
 <div class="info">
@@ -43,6 +57,10 @@
 </div>
 <div class="between"><div id="legend"></div><button id="hours"><i data-icon="CalendarDays"></i>Voir les horaires<i data-icon="ChevronDown"></i></button></div>
 </section>
+<div class="shopMeta">
+<small id="shopMeta"></small><button id="syncStore">Actualiser les horaires</button>
+<button id="changeHours">Corriger les horaires</button>
+<button id="defaultsStore"></button></div>
 <div class="grid">
 <section class="card trip">
 <div class="between"><h2><i data-icon="Route"></i>Ton trajet</h2><button id="refresh" aria-label="Recalculer le trajet"><i data-icon="RefreshCw"></i></button></div>
@@ -66,8 +84,17 @@
 <a id="go" class="primary" target="_blank" rel="noopener noreferrer"><i data-icon="Navigation"></i>Lancer l’itinéraire</a>
 </section>
 </div>
+</section>
 <footer><button id="demo">Voir l’exemple</button><button id="help">Aide et confidentialité</button><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a><a href="https://www.openstreetmap.org/fixthemap">Corriger la carte</a></footer>
 </main>
+<nav id="tabs" aria-label="Navigation principale">
+<a href="#home"><i data-icon="House"></i>Accueil</a>
+<a href="#favorites"><i data-icon="Heart"></i>Favoris</a>
+<a href="#planner"><i data-icon="Route"></i>Parcours</a>
+<a href="#settings"><i data-icon="Settings"></i>Réglages</a>
+</nav>
+<div id="updateNotice" role="status" hidden>Une mise à jour est disponible. <button>Actualiser</button></div>
+<div id="toast" role="status" hidden></div>
 <dialog><div class="between"><h2 id="heading"></h2><button id="close" aria-label="Fermer"><i data-icon="X"></i></button></div><div id="body"></div></dialog>
 <template id="pin"><i data-icon="Store"></i></template>
 <noscript>Active JavaScript pour calculer les horaires.</noscript>

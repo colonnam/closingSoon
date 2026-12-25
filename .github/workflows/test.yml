@@ -1,0 +1,50 @@
+name: Vérification et publication
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Vérifier les fichiers publiés
+        run: git diff --exit-code -- vendor assets
+      - run: npx playwright install --with-deps chromium
+      - name: Tester les interactions et le mode hors connexion
+        run: |
+          python3 -m http.server 8216 --bind 127.0.0.1 &
+          node tests/trip.mjs
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Préparer les fichiers statiques
+        run: |
+          mkdir -p dist
+          cp index.html sw.js manifest.webmanifest .nojekyll dist/
+          cp -R assets css vendor dist/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

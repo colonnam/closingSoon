@@ -1,6 +1,6 @@
-import {createIcons,Search,Clock3,Heart,Moon,ArrowRight,MapPin,CalendarDays,ChevronDown,Sun,Route,RefreshCw,LocateFixed,Pencil,Footprints,Bike,CarFront,Maximize2,Navigation,X,Store} from 'lucide'
+import {createIcons,House,Settings,Plus,ChevronLeft,Share2,ArrowUpRight,ShoppingBag,Bookmark,History,Trash2,ArrowUp,ArrowDown,Search,Clock3,Heart,Moon,ArrowRight,MapPin,CalendarDays,ChevronDown,Sun,Route,RefreshCw,LocateFixed,Pencil,Footprints,Bike,CarFront,Maximize2,Navigation,X,Store} from 'lucide'
 export const $=id=>document.getElementById(id)
-const icons={Search,Clock3,Heart,Moon,ArrowRight,MapPin,CalendarDays,ChevronDown,Sun,Route,RefreshCw,LocateFixed,Pencil,Footprints,Bike,CarFront,Maximize2,Navigation,X,Store}
+const icons={House,Settings,Plus,ChevronLeft,Share2,ArrowUpRight,ShoppingBag,Bookmark,History,Trash2,ArrowUp,ArrowDown,Search,Clock3,Heart,Moon,ArrowRight,MapPin,CalendarDays,ChevronDown,Sun,Route,RefreshCw,LocateFixed,Pencil,Footprints,Bike,CarFront,Maximize2,Navigation,X,Store}
 export function decorate(root=document){
   createIcons({icons,root,nameAttr:'data-icon',attrs:{'aria-hidden':'true'}})
 }
@@ -39,5 +39,25 @@ export function save(key,value){
   try{localStorage.setItem('cs-'+key,JSON.stringify(value))}
   catch{alert('Stockage local indisponible.')}
 }
-document.documentElement.classList.toggle('dark',load('dark',false))
-$('theme').onclick=()=>save('dark',document.documentElement.classList.toggle('dark'))
+
+export function escape(value){
+  return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char])
+}
+let timer
+export function toast(message){
+  $('toast').textContent=message
+  $('toast').hidden=false
+  clearTimeout(timer)
+  timer=setTimeout(()=>$('toast').hidden=true,4100)
+}
+export async function share(title,content){
+  const url=new URL(location.href)
+  url.hash='share='+encodeURIComponent(JSON.stringify(content))
+  try{
+    if(navigator.share)await navigator.share({title,url:url.href})
+    else{
+      await navigator.clipboard.writeText(url.href)
+      toast('Lien copié')
+    }
+  }catch(e){if(e.name!=='AbortError')prompt('Copie ce lien',url.href)}
+}

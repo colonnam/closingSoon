@@ -15,3 +15,5 @@ for(const lib of ['lucide','i18next']){
 }
 copyFileSync('node_modules/@date-fns/tz/LICENSE.md','vendor/tz.txt')
 copyFileSync('node_modules/@photostructure/tz-lookup/LICENSE','vendor/tz-lookup.txt')
+
+await build({entryPoints:['js/planner/optimizer.worker.js'],bundle:true,minify:true,outfile:'vendor/worker.js'})

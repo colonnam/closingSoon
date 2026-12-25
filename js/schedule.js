@@ -6,9 +6,13 @@ export const codes = ['Mo','Tu','We','Th','Fr','Sa','Su']
 export const minute = 60000
 export const pad = n => String(n).padStart(2,'0')
 
-export function clock(time, zone) {
+export let twelve=false
+export function formatClock(enabled){twelve=enabled}
+export function clock(time, zone,raw=false) {
   const d = new TZDate(+time,zone)
-  return pad(d.getHours())+':'+pad(d.getMinutes())
+  const hour=d.getHours()
+  if(twelve && !raw)return (hour%12||12)+':'+pad(d.getMinutes())+(hour<12?' AM':' PM')
+  return pad(hour)+':'+pad(d.getMinutes())
 }
 
 // opening_hours reads local calendar fields. Convert its wall times back to instants in the store's zone.
