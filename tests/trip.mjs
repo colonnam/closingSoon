@@ -15,8 +15,9 @@ const read=s=>page.locator(s).innerText()
 const shot=name=>page.screenshot({path:'/tmp/closing-'+name+'.png'})
 const store=(name,i)=>({name,lat:48.856+i/1000,lon:2.365+i/1000,zone:'Europe/Paris',label:'Quartier Bastille, Paris',hours:'24/7',business:true,priority:i===1?10:4,duration:15,min:5,auto:false})
 const shops=['Pharmacie','Supermarché','Fleuriste'].map((name,i)=>store(name,i))
-await page.route(/^https:\/\//,async r=>{
+const intercept=async r=>{
  const url=new URL(r.request().url())
+ if(url.origin===new URL(target).origin)return r.continue()
  if(!url.host.includes('tile'))console.log(url.pathname.slice(0,35))
  if(url.pathname.includes('table/v1')){
   const n=url.pathname.split('/').pop().split(';').length
@@ -30,7 +31,8 @@ await page.route(/^https:\/\//,async r=>{
  }
  if(url.pathname.includes('search'))return r.fulfill({json:[{name:'Paris',address:{city:'Paris'},lat:'48.86',lon:'2.37',display_name:'Paris, France'}]})
  return r.abort()
-})
+}
+await page.route(/^https:\/\//,intercept)
 try{
  await page.goto(target,{waitUntil:'domcontentloaded'})
  await page.evaluate(()=>navigator.serviceWorker.ready)
@@ -70,6 +72,7 @@ try{
  assert.match(await read('#planner'),/15 min/)
  await shot('result')
  await page.waitForFunction(()=>indexedDB.databases().then(dbs=>dbs.some(db=>db.name==='closingsoon-plans')))
+ await page.unroute(/^https:\/\//,intercept)
  await context.setOffline(true)
  await page.reload()
  await click('#manage')
@@ -78,6 +81,7 @@ try{
  await page.waitForSelector('#launch')
  assert.match(await read('#planner'),/Résultat enregistré/)
  await context.setOffline(false)
+ await page.route(/^https:\/\//,intercept)
  await click('#launch')
  await page.waitForSelector('#advance')
  await click('#advance')
