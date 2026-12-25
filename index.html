@@ -21,21 +21,25 @@
 </nav></header>
 <main>
 <form id="searchBox" role="search">
-<i data-icon="Search"></i><input id="query" type="search" aria-label="Nom ou adresse du magasin" placeholder="Nom du magasin ou adresse…" minlength="3" required>
+<i data-icon="Search"></i><input id="query" type="search" aria-label="Nom ou adresse du magasin" placeholder="Magasin ou adresse…" minlength="3" required>
 <button aria-label="Rechercher" class="primary"><span>Rechercher</span><i data-icon="ArrowRight"></i></button>
 </form>
-<section class="card hero">
-<div class="scene"><img src="assets/shop.webp" alt=""></div>
+<section class="card hero" id="hero">
+
 <div class="info">
 <div class="row"><span id="status"></span><small id="source"></small></div>
 <div class="row title"><h1 id="store"></h1><button id="favorite" aria-label="Ajouter aux favoris"><i data-icon="Heart"></i></button></div>
 <p class="address"><i data-icon="MapPin"></i><span id="address"></span></p>
-<div id="caption"></div>
-<div id="count"></div>
+<div id="dial">
+  <div class="ring" aria-hidden="true"><div class="hand"></div></div>
+  <div id="caption"></div>
+  <div id="count" role="timer"></div>
+  <b id="percent"></b>
+</div>
 </div>
 <div id="line">
 <div id="track"><div id="elapsed"></div><div id="travel"></div><div id="stay"></div><div id="thumb"><i data-icon="Clock3"></i></div></div>
-<div class="row ends"><span><i data-icon="Sun"></i><span id="opening"></span></span><b id="percent"></b><span><i data-icon="Moon"></i><span id="closing"></span></span></div>
+<div class="row ends"><span><i data-icon="Sun"></i><span id="opening"></span></span><span><i data-icon="Moon"></i><span id="closing"></span></span></div>
 </div>
 <div class="between"><div id="legend"></div><button id="hours"><i data-icon="CalendarDays"></i>Voir les horaires<i data-icon="ChevronDown"></i></button></div>
 </section>

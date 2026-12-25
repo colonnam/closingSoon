@@ -16,6 +16,12 @@ try{
  for(const width of [320,375,430,768,1024]){
    await page.setViewportSize({width,height:844})
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   const dial=await page.locator('#dial.running').boundingBox()
+   const count=await page.locator('#count').boundingBox()
+   assert(Math.abs(dial.width-dial.height)<1)
+   assert(Math.abs(count.x+count.width/2-dial.x-dial.width/2)<1)
+   assert(count.width<dial.width*0.82)
+   assert.equal(await page.locator('#map').count(),1)
  }
  await page.setViewportSize({width:375,height:815})
  await click('#favorite')

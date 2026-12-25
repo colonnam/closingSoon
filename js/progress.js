@@ -20,6 +20,8 @@ export function paint(plan,zone,now,route){
   $('status').className=color
   $('status').textContent=!plan?'Horaires inconnus':!open?'Fermé':remaining<60*minute?'Ferme bientôt':'Ouvert'
   $('line').hidden=!end
+  $('dial').classList.toggle('running',Boolean(end))
+  $('percent').hidden=!end
   $('count').classList.toggle('message',!end && !next)
   $('caption').textContent=end?'Fermeture dans':next?'Ouverture dans':''
   $('legend').textContent=''
@@ -30,8 +32,9 @@ export function paint(plan,zone,now,route){
     $('opening').textContent=clock(start,zone)
     $('closing').textContent=clock(end,zone)
     $('percent').textContent=Math.floor(fraction*100)+' % écoulés'
-    $('track').style.setProperty('--color',color==='green'?'var(--purple)':'var(--'+color+')')
-    $('track').style.setProperty('--elapsed',fraction*100+'%')
+    $('hero').style.setProperty('--color',color==='green'?'var(--purple)':'var(--'+color+')')
+    $('hero').style.setProperty('--angle',fraction*360+'deg')
+    $('hero').style.setProperty('--elapsed',fraction*100+'%')
     $('track').style.setProperty('--trip',route?route.duration*100000/(end-start)+'%':'0%')
     $('track').style.setProperty('--visit',route?+$('wanted').value*minute*100/(end-start)+'%':'0%')
   }
