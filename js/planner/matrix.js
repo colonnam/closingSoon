@@ -2,7 +2,6 @@ import {services,profiles} from '../config.js'
 import {request} from '../search.js'
 import {route} from '../routing.js'
 import {schedule} from '../schedule.js'
-import {TZDate} from '@date-fns/tz'
 
 const matrices=new Map()
 const point=p=>[+p.lon,+p.lat].join(',')
@@ -46,9 +45,7 @@ export async function matrixFor(points,mode,signal,notify){
 }
 
 export function prepare(draft,start){
-  const local=new TZDate(start,draft.origin.zone||Intl.DateTimeFormat().resolvedOptions().timeZone)
-  const tomorrow=+new TZDate(local.getFullYear(),local.getMonth(),local.getDate()+1, draft.origin.zone||Intl.DateTimeFormat().resolvedOptions().timeZone)
-  const until=draft.until || tomorrow
+  const until=draft.until || start+7*86400000
   if(until<=start || until-start>7*86400000)throw Error('Choisis une fin après le départ, dans les sept jours suivants.')
   const stops=draft.stops.map(shop=>{
     let slots

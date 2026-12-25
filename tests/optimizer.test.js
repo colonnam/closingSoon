@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {optimize} from '../js/planner/optimizer.js'
 import {minute as m,simulate,minima} from '../js/planner/simulator.js'
+import {prepare} from '../js/planner/matrix.js'
 
 function scenario(n){
   const stops=Array.from({length:n},()=>({priority:5,duration:10,slots:[{start:0,end:240*m}]}))
@@ -96,4 +97,15 @@ test('à priorité égale, le trajet et l’attente priment sur la durée de vis
   p.matrix[0][1]=p.matrix[1][0]=30*m
   const result=optimize(p)
   assert.deepEqual(result.rows.map(row=>row.index),[0])
+})
+
+test('sans heure limite, une visite peut se terminer après minuit',()=>{
+  const start=Date.parse('2026-03-02T22:30:00Z')
+  const shop={name:'Nuit',lat:48.85,lon:2.35,zone:'Europe/Paris',hours:'Mo 22:00-02:00',priority:10,duration:40,min:5,auto:false}
+  const draft={origin:{name:'Départ',lat:48.85,lon:2.35,zone:'Europe/Paris'},stops:[shop],safety:0,returnHome:false}
+  const {task}=prepare(draft,start)
+  assert.equal(task.until,start+7*86400000)
+  task.matrix=[[0,0],[0,0]]
+  assert.equal(optimize(task).rows.length,1)
+  assert.equal(optimize(task).rows[0].end,start+40*m)
 })
