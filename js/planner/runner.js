@@ -11,8 +11,19 @@ import {timeline,monitor} from './timeline.js'
 import {matrixFor,prepare} from './matrix.js'
 import {editStep} from './controls.js'
 
+function restoreContinuousLimits(saved){
+  if(!saved?.plan?.rows)return saved
+  for(const row of saved.plan.rows){
+    if(row.limit==null){
+      row.limit=saved.until||saved.start+7*86400000
+      row.continuous=true
+    }
+  }
+  return saved
+}
+
 let draft=load('draft',null)||fresh()
-let run=load('active',null)
+let run=restoreContinuousLimits(load('active',null))
 let last,controller
 const persist=()=>save('draft',draft)
 const stash=()=>save('active',run)
@@ -105,7 +116,7 @@ export function openPlan(p){
       run=null
       stash()
       draft=structuredClone(p)
-      last=cached
+      last=restoreContinuousLimits(cached)
       last.running=false
       last.archived=true
       persist()

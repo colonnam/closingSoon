@@ -8,9 +8,9 @@ export function visit(task,previous,index,time,duration){
   for(const slot of step.slots){
     const start=Math.max(slot.start,arrival)
     const end=start+duration*minute
-    const limit=slot.continuous?Infinity:slot.end-task.safety*minute
+    const limit=slot.continuous?task.until:slot.end-task.safety*minute
     if(end<=limit && end<=task.until){
-      return {index,travel,arrival,start,end,limit,duration,wait:start-arrival}
+      return {index,travel,arrival,start,end,limit,continuous:!!slot.continuous,duration,wait:start-arrival}
     }
   }
 }

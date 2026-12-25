@@ -95,6 +95,8 @@ try{
  await page.waitForSelector('#pause')
  await click('#advance')
  const currentName=await page.locator('.live h2').innerText()
+ await page.reload()
+ await page.waitForSelector('#delay')
  await click('#delay')
  await page.waitForFunction(()=>!document.querySelector('#cancel'))
  assert.equal(await page.locator('.live h2').innerText(),currentName)

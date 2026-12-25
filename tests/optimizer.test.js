@@ -109,3 +109,14 @@ test('sans heure limite, une visite peut se terminer après minuit',()=>{
   assert.equal(optimize(task).rows.length,1)
   assert.equal(optimize(task).rows[0].end,start+40*m)
 })
+
+test('le suivi d’un commerce ouvert en continu reste valide après sauvegarde',()=>{
+  const p=scenario(1)
+  p.stops[0].slots[0].continuous=true
+  p.stops[0].priority=10
+  const result=optimize(p)
+  const restored=JSON.parse(JSON.stringify(result))
+  assert.equal(restored.rows[0].continuous,true)
+  assert.equal(restored.rows[0].limit,p.until)
+  assert(restored.rows[0].end+5*m<=restored.rows[0].limit)
+})
