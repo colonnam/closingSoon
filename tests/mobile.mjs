@@ -1,0 +1,47 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch({channel:'chrome'})
+const base=process.argv[2]||'http://127.0.0.1:8080/'
+try{
+ const context=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,geolocation:{latitude:48.8555,longitude:2.36555,accuracy:12},permissions:['geolocation']})
+ const page=await context.newPage()
+ const errors=[]
+ page.on('pageerror',error=>errors.push(error.message))
+ page.setDefaultTimeout(9000)
+ const click=selector=>page.locator(selector).first().click()
+ const read=selector=>page.locator(selector).innerText()
+ await page.goto(base,{waitUntil:'domcontentloaded'})
+ await page.waitForSelector('#distance')
+ await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+ for(const width of [320,375,430,768,1024]){
+   await page.setViewportSize({width,height:844})
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ }
+ await page.setViewportSize({width:375,height:815})
+ await click('#favorite')
+ await page.reload({waitUntil:'domcontentloaded'})
+ assert.equal(await page.locator('#favorite').getAttribute('aria-pressed'),'true')
+ await click('#origin')
+ assert.equal(await read('#start').then(s=>s.includes('Exemple')),true)
+ await click('#gps')
+ await page.waitForFunction(()=>document.querySelector('#start').innerText.includes('12 m'))
+ await page.waitForSelector('#distance')
+ assert.match(await read('#start'),/12 m/)
+ await page.selectOption('#wanted','60')
+ assert.match(await read('#summary'),/limite/)
+ assert(!JSON.stringify(await page.evaluate(()=>Object.values(localStorage))).includes('accuracy'))
+ await context.setOffline(true)
+ await page.reload({waitUntil:'domcontentloaded'})
+ await page.waitForSelector('#distance')
+ await page.fill('#query','Boutique locale')
+ await page.press('#query','Enter')
+ await click('#results .choice')
+ await click('#copy')
+ await click('#editForm .primary')
+ assert.doesNotMatch(await read('#status'),/inconnus/i)
+ assert.equal(await page.locator('#mapBox').isVisible(),false)
+ await click('#demo')
+ await page.waitForSelector('#distance')
+ assert.deepEqual(errors,[])
+ console.log('Mobile, localisation simulée, favoris, horaires manuels et mode hors connexion validés.')
+} finally {await browser.close()}

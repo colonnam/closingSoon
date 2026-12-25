@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClosingSoon — Arriver avant la fermeture</title>
+<meta name="theme-color" content="#6943eb">
+<link rel="icon" href="assets/logo.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="css/main.css">
+<script defer src="vendor/leaflet.js"></script>
+<script defer src="vendor/app.js"></script>
+</head>
+<body>
+<header><nav>
+<a href="./" class="brand"><img width="40" height="40" src="assets/logo.svg" alt="">ClosingSoon</a>
+<span id="local"><i data-icon="Clock3"></i><time id="time"></time></span>
+<button aria-label="Mes favoris" id="saved"><i data-icon="Heart"></i><span>Mes favoris</span></button>
+<button id="theme" class="round" aria-label="Changer de thème"><i data-icon="Moon"></i></button>
+</nav></header>
+<main>
+<form id="searchBox" role="search">
+<i data-icon="Search"></i><input id="query" type="search" aria-label="Nom ou adresse du magasin" placeholder="Nom du magasin ou adresse…" minlength="3" required>
+<button aria-label="Rechercher" class="primary"><span>Rechercher</span><i data-icon="ArrowRight"></i></button>
+</form>
+<section class="card hero">
+<div class="scene"><img src="assets/shop.webp" alt=""></div>
+<div class="info">
+<div class="row"><span id="status"></span><small id="source"></small></div>
+<div class="row title"><h1 id="store"></h1><button id="favorite" aria-label="Ajouter aux favoris"><i data-icon="Heart"></i></button></div>
+<p class="address"><i data-icon="MapPin"></i><span id="address"></span></p>
+<div id="caption"></div>
+<div id="count"></div>
+</div>
+<div id="line">
+<div id="track"><div id="elapsed"></div><div id="travel"></div><div id="stay"></div><div id="thumb"><i data-icon="Clock3"></i></div></div>
+<div class="row ends"><span><i data-icon="Sun"></i><span id="opening"></span></span><b id="percent"></b><span><i data-icon="Moon"></i><span id="closing"></span></span></div>
+</div>
+<div class="between"><div id="legend"></div><button id="hours"><i data-icon="CalendarDays"></i>Voir les horaires<i data-icon="ChevronDown"></i></button></div>
+</section>
+<div class="grid">
+<section class="card trip">
+<div class="between"><h2><i data-icon="Route"></i>Ton trajet</h2><button id="refresh" aria-label="Recalculer le trajet"><i data-icon="RefreshCw"></i></button></div>
+<button id="origin"><i data-icon="LocateFixed"></i><span id="start"></span><i data-icon="Pencil"></i></button>
+<div id="modes">
+<button><i data-icon="Footprints"></i>À pied<b></b></button>
+<button><i data-icon="Bike"></i>Vélo<b></b></button>
+<button><i data-icon="CarFront"></i>Voiture<b></b></button>
+</div>
+<p id="error" role="status"></p>
+<div id="details">
+<div class="between"><label for="wanted">Temps sur place souhaité</label><select id="wanted"><option value="5">5 min</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">1 h</option></select></div>
+<div id="summary"></div>
+<div id="verdict"></div>
+</div>
+</section>
+<section class="card" id="mapBox">
+<div id="map" aria-label="Carte du trajet"></div>
+<button id="expand" aria-label="Agrandir ou réduire la carte"><i data-icon="Maximize2"></i></button>
+<div id="tilesError" hidden>Fond de carte indisponible</div>
+<a id="go" class="primary" target="_blank" rel="noopener noreferrer"><i data-icon="Navigation"></i>Lancer l’itinéraire</a>
+</section>
+</div>
+<footer><button id="demo">Voir l’exemple</button><button id="help">Aide et confidentialité</button><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a><a href="https://www.openstreetmap.org/fixthemap">Corriger la carte</a></footer>
+</main>
+<dialog><div class="between"><h2 id="heading"></h2><button id="close" aria-label="Fermer"><i data-icon="X"></i></button></div><div id="body"></div></dialog>
+<template id="pin"><i data-icon="Store"></i></template>
+<noscript>Active JavaScript pour calculer les horaires.</noscript>
+</body></html>
