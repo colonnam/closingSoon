@@ -16,6 +16,8 @@ Le suivi propose de confirmer l’arrivée et la fin d’une visite, d’ajouter
 
 Les horaires OpenStreetMap peuvent être absents ou dépassés. Ils restent modifiables sur chaque fiche ou étape. Les durées OSRM sont indicatives et ne comprennent pas le trafic en temps réel. Les services publics limitent leur fréquentation et peuvent devenir indisponibles.
 
+La procédure de vérification sur téléphone se trouve dans [tests/telephones.md](tests/telephones.md). Les tests sur appareils réels complètent les tests automatisés et doivent être effectués séparément sur iPhone et Android.
+
 ## Développement
 
 ```sh

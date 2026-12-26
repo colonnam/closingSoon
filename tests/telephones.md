@@ -1,0 +1,13 @@
+# Vérification sur téléphone
+
+Effectuer ces essais sur un iPhone avec Safari et sur un téléphone Android avec Chrome. Utiliser la version publiée : <https://colonnam.github.io/closingSoon/>. Noter le modèle, la version du système, celle du navigateur et la date. Les recherches et les calculs nécessitent une connexion ; choisir des commerces dont les horaires sont connus et les corriger dans l’application si nécessaire.
+
+1. **Affichage et navigation.** Ouvrir les quatre onglets, faire défiler les écrans et ouvrir les fenêtres de saisie. Vérifier que les textes et boutons restent lisibles et utilisables sans défilement horizontal, clavier ouvert comme fermé.
+2. **Magasin et localisation.** Rechercher un magasin, consulter son horaire et son compte à rebours. Accepter la localisation pour vérifier l’estimation de trajet ; essayer également le refus ou une adresse de départ manuelle. Vérifier qu’un message compréhensible apparaît si la position n’est pas disponible.
+3. **Favoris.** Ajouter deux magasins aux favoris, quitter puis rouvrir l’application. Vérifier leur présence et leur comparaison.
+4. **Parcours.** Ajouter au moins trois magasins avec des heures de fermeture et des priorités différentes. Définir une visite obligatoire à 10/10 et une durée automatique pour une autre visite. Calculer et vérifier les heures d’arrivée et de départ, la marge et les éventuelles étapes écartées. Rendre ensuite les contraintes incompatibles et vérifier que le conflit est signalé.
+5. **Suivi.** Lancer un parcours réalisable, confirmer une arrivée et une fin de visite, ajouter cinq minutes et recalculer. Fermer puis rouvrir l’application et vérifier que l’état sauvegardé est cohérent.
+6. **Installation et hors ligne.** Installer l’application depuis le menu de partage Safari sur iPhone ou le menu d’installation de Chrome sur Android. Après avoir enregistré un parcours calculé et laissé l’application se charger, passer en mode avion, la rouvrir et consulter ce parcours. Les recherches, nouveaux calculs et fonds de carte peuvent nécessiter le réseau. Rétablir la connexion après l’essai.
+7. **Partage et confidentialité.** Partager un lien de parcours de test et l’ouvrir dans un autre navigateur. Vérifier les magasins et horaires ; si le départ était une position GPS, vérifier qu’elle ne figure pas dans le lien.
+
+Pour chaque problème, relever l’étape, le résultat observé et le résultat attendu, avec une capture si elle ne révèle aucune information personnelle. Un essai ne valide que le modèle et la version utilisés ; les tests automatisés ne remplacent pas cette vérification.
