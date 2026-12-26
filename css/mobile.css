@@ -285,3 +285,8 @@ main>section{flex-shrink:0}
 .searchResult{display:flex;align-items:center;gap:12px;border-top:1px solid var(--border)}
 .searchResult .choice{flex:1;min-width:0;border:0}
 .searchResult .mini{min-width:44px;min-height:44px;border-radius:12px;color:var(--accent);font-size:24px}
+#zoneTools{display:grid;gap:10px;margin:12px 0}
+#zoneTools .pair{align-items:stretch}
+#favoritePicker input{flex-shrink:0}
+#favoritePicker small{display:block}
+#addFavorites{position:sticky;bottom:0;width:100%;justify-content:center}

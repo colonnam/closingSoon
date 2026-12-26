@@ -88,12 +88,24 @@ function cards(box,rows,select=false,callback=actions.pick){
   decorate(box)
 }
 
-function searchRows(rows){
+export async function searchOrigin(){
+  if(center||prefs.home)return center||prefs.home
+  try{
+    const permission=await navigator.permissions.query({name:'geolocation'})
+    if(permission.state==='granted'){
+      const point=await Promise.race([locate(),new Promise(resolve=>setTimeout(resolve,1500))])
+      if(point && !center)center=point
+    }
+  }catch{}
+  return center
+}
+
+function searchRows(rows,origin){
   const found=unique(rows)
-  if(center)found.sort((a,b)=>distance(a,center)-distance(b,center))
+  if(origin)found.sort((a,b)=>distance(origin,a)-distance(origin,b))
   return found
 }
-export function lookup(title,callback,addressOnly=false){
+export function lookup(title,callback,addressOnly=false,departure=null){
   const box=modal(title,`<form id="lookup"><input type="search" aria-label="Nom ou adresse" minlength="3" required placeholder="Nom ou adresse, ville"><button class="primary">Chercher</button></form>
     <div id="options"></div><div id="matches"></div>`)
   const list=$('matches')
@@ -110,11 +122,12 @@ export function lookup(title,callback,addressOnly=false){
     const form=e.target
     form.lastElementChild.disabled=true
     try{
-      const data=await search(value,center)
+      const origin=addressOnly?null:departure||await searchOrigin()
+      const data=await search(value,origin)
       if(!box.contains(list))return
       list.textContent=data.length?'':'Aucun résultat. Précise la ville.'
-      for(const p of searchRows(data)){
-        choice(list,p.name,p.full,()=>{
+      for(const p of searchRows(data,origin)){
+        choice(list,p.name,(origin?distances(distance(origin,p))+' · ':'')+p.full,()=>{
           if(addressOnly||p.business){close();callback(p)}
           else addressResults(p,callback)
         })
@@ -310,9 +323,9 @@ export function homeView(){
 }
 
 export function initPlaces(handlers){actions=handlers}
-export function rank(rows){return searchRows(rows).map(p=>{
+export function rank(rows,origin){return searchRows(rows,origin).map(p=>{
   const data=details(p)
-  return {...p,sub:[names[p.category],p.full,center&&distances(data.meters),p.business&&data.caption].filter(Boolean).join(' · ')}
+  return {...p,sub:[origin&&distances(distance(origin,p)),names[p.category],p.label,p.business&&data.caption].filter(Boolean).join(' · ')}
 })}
 export function setCenter(p){center=p}
 export function editHours(p,callback){

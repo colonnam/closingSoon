@@ -6,7 +6,7 @@ Le point de départ, les favoris, les réglages, les brouillons et les parcours 
 
 ## Utilisation
 
-La recherche accepte le nom d’un commerce ou une adresse. Une adresse peut ouvrir la liste des commerces voisins. Depuis une fiche, le cœur ajoute le commerce aux favoris et le bouton « Ajouter au parcours » le place dans le brouillon.
+La recherche accepte le nom d’un commerce ou une adresse. Les résultats sont triés par distance à vol d’oiseau depuis la zone choisie, l’adresse favorite ou une position déjà autorisée. Sans GPS, utilise « Choisir une ville ». Dans Parcours, « Favoris » permet de sélectionner plusieurs magasins à la fois. Une adresse peut ouvrir la liste des commerces voisins. Depuis une fiche, le cœur ajoute le commerce aux favoris et le bouton « Ajouter au parcours » le place dans le brouillon.
 
 Dans l’onglet Parcours, choisis le départ, les magasins, le moyen de transport et la marge de sécurité. Chaque visite reçoit une priorité entre 1 et 10 et une durée fixe ou automatique. La priorité 10 est obligatoire. Les autres priorités sont comparées strictement de la plus haute à la plus basse. Lorsque des étapes obligatoires sont incompatibles, le résultat le signale et ne démarre pas silencieusement.
 
@@ -45,7 +45,7 @@ Les durées proviennent d’une matrice OSRM asymétrique. Les créneaux d’ouv
 
 ## Données et services
 
-- Nominatim reçoit les recherches d’adresses et de commerces.
+- Nominatim reçoit les recherches et, pour une recherche locale, une zone centrée sur des coordonnées arrondies au centième de degré.
 - Overpass reçoit le centre et la zone de recherche des commerces proches.
 - OSRM FOSSGIS reçoit les coordonnées des points d’un trajet ou d’une matrice et journalise ses requêtes.
 - OpenStreetMap reçoit les demandes de tuiles de carte. Données © contributeurs OpenStreetMap, sous ODbL.

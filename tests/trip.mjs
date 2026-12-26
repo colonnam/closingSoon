@@ -32,6 +32,10 @@ const intercept=async r=>{
   return r.fulfill({json:{routes:[{legs}]}})
  }
  if(url.pathname.includes('search')){
+  if(url.searchParams.get('q')==='Super U'){
+   const local=url.searchParams.has('viewbox') && url.searchParams.get('bounded')==='1'
+   return r.fulfill({json:(local?[0.1,0.001]:[1]).map(delta=>({name:'Super U',category:'shop',type:'supermarket',address:{city:delta===0.001?'Proche':'Loin'},lat:48.856+delta,lon:2.365,display_name:'Super U, France'}))})
+  }
   if(url.searchParams.get('q')==='Commerce Test')return r.fulfill({json:[{name:'Commerce Test',category:'shop',type:'supermarket',address:{city:'Paris'},lat:'48.86',lon:'2.37',display_name:'Commerce Test, Paris',extratags:{opening_hours:'24/7'}}]})
   return r.fulfill({json:[{name:'Paris',address:{city:'Paris'},lat:'48.86',lon:'2.37',display_name:'Paris, France'}]})
  }
@@ -45,18 +49,37 @@ try{
  await page.waitForTimeout(500)
  await shot('home')
  assert.deepEqual(errors,[])
+ await page.fill('#query','Super U')
+ await page.press('#query','Enter')
+ await page.waitForSelector('#results .searchResult')
+ assert.match(await page.locator('#results .choice').first().innerText(),/111 m.*Proche/)
+ await click('#close')
  await page.fill('#query','Commerce Test')
  await page.press('#query','Enter')
  await page.waitForSelector('#results .searchResult .mini')
  await click('#results .searchResult .mini')
  await page.waitForSelector('#tripForm')
  assert.match(await read('#planner'),/Commerce Test/)
+ await click('#pickFavorites')
+ assert.match(await read('#body'),/Touche le cœur/)
+ await click('#close')
  await page.evaluate(()=>localStorage.removeItem('cs-draft'))
  await page.reload()
  await page.evaluate(shops=>{
    localStorage.setItem('cs-favorites',JSON.stringify(shops))
  },shops)
  await page.reload()
+ await click('#pickFavorites')
+ await page.locator('#favoritePicker input').nth(0).check()
+ await page.locator('#favoritePicker input').nth(1).check()
+ await click('#addFavorites')
+ assert.equal(await page.locator('[data-stop]').count(),2)
+ await click('#pickFavorites')
+ assert.equal(await page.locator('#favoritePicker input:disabled').count(),2)
+ await page.locator('#favoritePicker input').nth(2).check()
+ await click('#close')
+ assert.equal(await page.locator('[data-stop]').count(),2)
+ await click('#startOver')
  await click('#tabs a[href="#favorites"]')
  await page.waitForSelector('#favoriteRows input')
  for(const input of await page.locator('#favoriteRows input').all())await input.check()

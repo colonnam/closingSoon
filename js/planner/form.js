@@ -1,6 +1,6 @@
 import {$,escape as esc,decorate,modal,close,choice} from '../ui.js'
 import {plans} from '../core/storage.js'
-import {transports,select,numeric,check,inputDate,endpoint,addMenu,editStep,hoursText,editStopHours} from './controls.js'
+import {transports,select,numeric,check,inputDate,endpoint,addMenu,pickFavorites,editStep,hoursText,editStopHours} from './controls.js'
 
 function stopCard(p,i,draft){
   return `<article class="card panel stop" data-stop="${i}">
@@ -36,7 +36,8 @@ export function formView(draft,actions){
     <small>Les itinéraires OSRM utilisent tous les points de ce parcours.</small>
   </form>
   <div class="stops">
-    <div class="between"><h2>Magasins · ${draft.stops.length}</h2><button class="link" id="addStop"><i data-icon="Plus"></i>Ajouter</button></div>
+    <h2>Magasins · ${draft.stops.length}</h2>
+    <div class="pair"><button class="secondary" id="pickFavorites"><i data-icon="Heart"></i>Favoris</button><button class="secondary" id="addStop"><i data-icon="Plus"></i>Ajouter</button></div>
     ${draft.stops.length?check('manualOrder','Respecter cet ordre',draft.manualOrder):'<button class="emptyStep" id="firstStop"><i data-icon="ShoppingBag"></i>Ajouter mon premier magasin</button>'}
     ${draft.stops.map((p,i)=>stopCard(p,i,draft)).join('')}
     <small>10/10 rend la visite obligatoire. Chaque priorité passe avant toutes celles de niveau inférieur.</small>
@@ -68,7 +69,8 @@ export function formView(draft,actions){
   $('chooseStart').onclick=()=>endpoint('Départ',p=>actions.update({origin:p}),true)
   $('chooseEnd').onclick=()=>endpoint('Dernière destination',p=>actions.update({endPoint:p}))
   if($('noEnd'))$('noEnd').onclick=()=>actions.update({endPoint:null})
-  $('addStop').onclick=()=>addMenu(actions.add)
+  $('addStop').onclick=()=>addMenu(actions.add,draft)
+  $('pickFavorites').onclick=()=>pickFavorites(actions.add,draft)
   if($('firstStop'))$('firstStop').onclick=$('addStop').onclick
   $('savePlan').onclick=actions.save
   $('sharePlan').onclick=actions.share

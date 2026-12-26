@@ -2,7 +2,7 @@ import {prefs,favorites as favoriteList,recent as history,remember,applyTheme,st
 import {navigate,navigation as initNavigation} from './core/navigation.js'
 import {formatClock} from './schedule.js'
 import {share,toast,escape as esc} from './ui.js'
-import {initPlaces,homeView,favoritesView,addressResults,rank,updateShop} from './views/places.js'
+import {initPlaces,homeView,favoritesView,addressResults,rank,updateShop,searchOrigin,setCenter,lookup} from './views/places.js'
 import {settingsView} from './views/settings.js'
 import {clearView,renderPlanner,addSteps,openPlan,importTrip,pulse} from './planner/runner.js'
 import {editStep} from './planner/controls.js'
@@ -140,12 +140,30 @@ $('shareShop').onclick=()=>share(store.name,{store})
 $('addShop').onclick=()=>addSteps([store])
 
 async function results(query,departure=false){
-  modal(departure?'Choisis ton départ':'Choisis un magasin','<div id="results"></div>')
-  const box=$('results')
+  modal(departure?'Choisis ton départ':'Choisis un magasin','<div id="results"></div>'+(departure?'':'<div id="zoneTools"><small id="zoneInfo" role="status"></small><div class="pair"><button id="nearGPS" class="secondary">Ma position</button><button id="nearCity" class="secondary">Choisir une ville</button></div></div>'))
+  const box=$('results'),panel=departure?box:$('zoneTools')
+  if(!departure){
+    box.before(panel)
+    const info=$('zoneInfo')
+    const retry=point=>{if(point){setCenter(point);results(query)}}
+    $('nearCity').onclick=()=>lookup('Ville ou adresse',retry,true)
+    $('nearGPS').onclick=async e=>{
+      const btn=e.currentTarget
+      btn.disabled=true
+      info.textContent='Localisation en cours…'
+      try{
+        const point=await locate()
+        if(active(panel))retry(point)
+      }catch(error){info.textContent=error.message;btn.disabled=false}
+    }
+  }
   box.textContent='Recherche en cours…'
   try{
-    const rows=rank(await search(query))
-    if(!active(box)) return
+    const origin=departure?null:await searchOrigin()
+    if(!active(panel))return
+    if(!departure)$('zoneInfo').textContent=origin?'Distance à vol d’oiseau depuis '+(origin.name||'ma position'):'Choisis un point pour voir les plus proches en premier.'
+    const rows=rank(await search(query,origin),origin)
+    if(!active(panel))return
     box.textContent=rows.length?'':'Aucun résultat. Essaie avec la rue et la ville.'
     for(const p of rows){
       const row=document.createElement('div')
@@ -170,7 +188,7 @@ async function results(query,departure=false){
       box.append(row)
     }
   }catch(e){box.textContent=e.message}
-  if(!active(box)) return
+  if(!active(panel))return
   if(!departure) choice(box,'Saisir les horaires manuellement','Sans itinéraire',()=>{
     pick({name:query,label:'Adresse à préciser',zone:Intl.DateTimeFormat().resolvedOptions().timeZone})
     $('hours').click()
@@ -201,6 +219,7 @@ function chooseOrigin(){
     try{
       const coords=await locate()
       if(!button.isConnected || !document.querySelector('dialog').open) return
+      setCenter(coords)
       start=coords
       close()
       calculate()
@@ -271,7 +290,7 @@ $('wanted').onchange=tick
 $('help').onclick=()=>modal('Aide et confidentialité',`
 <p>Recherche un commerce avec sa ville ou une adresse. Vérifie les horaires auprès du magasin les jours fériés. Le compteur suit le créneau en cours, y compris les pauses. Les heures sont locales au magasin.</p>
 <p>L’exemple utilise des horaires fictifs et des tracés OSRM enregistrés. Les trajets réels sont estimés par OSRM sans trafic en direct. Recalcule après un déplacement.</p>
-<p>Nominatim reçoit les recherches, Overpass les coordonnées des adresses explorées, OpenStreetMap les zones visibles et OSRM les points du trajet. Google Maps s’ouvre sur demande. <a href="https://routing.openstreetmap.de/about.html">Données de routage</a></p>
+<p>Nominatim reçoit les recherches et, pour le tri local, une zone approximative autour du point de référence. Overpass reçoit les coordonnées des adresses explorées, OpenStreetMap les zones visibles et OSRM les points du trajet. Google Maps s’ouvre sur demande. <a href="https://routing.openstreetmap.de/about.html">Données de routage</a></p>
 <p>Les favoris, recherches, adresses et parcours restent sur cet appareil. Le suivi enregistre le départ et les positions que tu actualises. Les liens partagés contiennent les adresses choisies. Tu peux effacer ou exporter ces données dans les réglages.</p>
 <a href="https://github.com/colonnam/closingSoon">Code et licences</a>`)
 initPlaces({pick,add:addSteps,open:openPlan})

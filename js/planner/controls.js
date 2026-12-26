@@ -72,11 +72,38 @@ export function endpoint(title,callback,gps=false){
   for(const p of favorites.filter(coordinates))choice(box,p.name,p.label,()=>{close();callback(p)})
 }
 
-export function addMenu(add){
+export function pickFavorites(add,draft){
+  const box=modal('Mes favoris','<div id="favoritePicker"></div><button class="primary" id="addFavorites" disabled>Ajouter au parcours</button>')
+  const list=$('favoritePicker'),submit=$('addFavorites')
+  if(!favorites.length){
+    box.textContent='Touche le cœur sur une fiche magasin pour la retrouver ici.'
+    choice(box,'Rechercher un magasin','Nom ou adresse',()=>lookup('Ajouter un magasin',p=>add([p]),false,draft.origin))
+    return
+  }
+  const chosen=new Set()
+  for(const p of favorites){
+    const reason=draft.stops.some(s=>match(s,p))?'Déjà dans le parcours':p.demo||!coordinates(p)?'Adresse à préciser':''
+    const label=document.createElement('label')
+    label.className='choice check'
+    label.innerHTML='<input type="checkbox"><span><strong>'+esc(p.name)+'</strong><small>'+esc([reason,p.label].filter(Boolean).join(' · '))+'</small></span>'
+    const input=label.firstElementChild
+    input.disabled=!!reason
+    input.onchange=()=>{
+      if(input.checked)chosen.add(p)
+      else chosen.delete(p)
+      submit.disabled=!chosen.size
+      submit.textContent='Ajouter au parcours ('+chosen.size+')'
+    }
+    list.append(label)
+  }
+  submit.onclick=()=>{close();add([...chosen])}
+}
+
+export function addMenu(add,draft){
   const box=modal('Ajouter une étape')
-  choice(box,'Rechercher un magasin','Nom, adresse ou point sur la carte',()=>lookup('Ajouter un magasin',p=>add([p])))
+  choice(box,'Rechercher un magasin','Nom, adresse ou point sur la carte',()=>lookup('Ajouter un magasin',p=>add([p]),false,draft.origin))
+  choice(box,'Mes favoris','Sélectionner un ou plusieurs magasins',()=>pickFavorites(add,draft))
   choice(box,'Autour de moi','Liste ou carte',()=>explore(p=>add([p])))
-  favorites.forEach(p=>choice(box,p.name,p.label,()=>{close();add([p])}))
 }
 
 export function hoursText(shop,date){

@@ -35,10 +35,14 @@ function place(name,label,lat,lon,tags,address){
 export async function search(query,center){
   const params = new URLSearchParams({q:query.trim(),format:'jsonv2',addressdetails:1,extratags:1,limit:8,'accept-language':'fr'})
   if(center){
-    const {lat,lon}=center
-    params.set('viewbox',[lon-0.1,lat+0.1,lon+0.1,lat-0.1].join(','))
+    const lat=+center.lat.toFixed(2),lon=+center.lon.toFixed(2)
+    const dx=0.25/Math.max(0.1,Math.cos(lat*Math.PI/180))
+    params.set('viewbox',[lon-dx,lat+0.25,lon+dx,lat-0.25].map(n=>n.toFixed(3)).join(','))
+    params.set('bounded','1')
+    params.set('limit','30')
   }
   const rows = await request(services.search+'?'+params,true)
+  if(center && !rows.length)return search(query)
   return rows.map(row=>{
     const a=row.address || {}
     const street=[a.house_number,a.road||a.pedestrian].filter(Boolean).join(' ')
