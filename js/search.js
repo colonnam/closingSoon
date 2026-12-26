@@ -29,7 +29,13 @@ export async function request(url,cacheable=false){
 }
 
 function place(name,label,lat,lon,tags,address){
-  return {name,label,lat,lon,address,fetched:Date.now(),category:tags?.shop||tags?.amenity||'',zone:lookup(lat,lon),hours:tags?.opening_hours || '',business:!!(tags?.shop || tags?.amenity || tags?.opening_hours)}
+  const raw=tags?.website||tags?.['contact:website']||''
+  let website=''
+  try{
+    const url=new URL(raw)
+    if(['https:','http:'].includes(url.protocol))website=url.href
+  }catch{}
+  return {name,label,lat,lon,address,website,fetched:Date.now(),category:tags?.shop||tags?.amenity||'',zone:lookup(lat,lon),hours:tags?.opening_hours || '',business:!!(tags?.shop || tags?.amenity || tags?.opening_hours)}
 }
 
 export async function search(query,center){
@@ -50,6 +56,7 @@ export async function search(query,center){
     const title = row.name || street || row.display_name.split(',')[0]
     const label = [street===title?'':street,city,a.country].filter(Boolean).join(', ')
     const p = place(title,label || row.display_name,+row.lat,+row.lon,row.extratags,a)
+    if(['node','way','relation'].includes(row.osm_type) && /^\d+$/.test(String(row.osm_id)))p.osm=({node:'N',way:'W',relation:'R'})[row.osm_type]+row.osm_id
     p.category ||= row.type
     p.business ||= ['shop','amenity','tourism','office'].includes(row.category)
     p.full = row.display_name

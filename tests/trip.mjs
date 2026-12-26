@@ -48,7 +48,7 @@ const intercept=async r=>{
    const local=url.searchParams.has('viewbox') && url.searchParams.get('bounded')==='1'
    return r.fulfill({json:(local?[0.1,0.001]:[1]).map(delta=>({name:'Super U',category:'shop',type:'supermarket',address:{city:delta===0.001?'Proche':'Loin'},lat:48.856+delta,lon:2.365,display_name:'Super U, France'}))})
   }
-  if(url.searchParams.get('q').startsWith('Commerce Test'))return r.fulfill({json:[{name:'Commerce Test',category:'shop',type:'supermarket',address:{city:'Paris'},lat:'48.86',lon:'2.37',display_name:'Commerce Test, Paris',extratags:{opening_hours:'24/7'}}]})
+  if(url.searchParams.get('q').startsWith('Commerce Test'))return r.fulfill({json:[{name:'Commerce Test',category:'shop',type:'supermarket',osm_type:'way',osm_id:123,address:{city:'Paris'},lat:'48.86',lon:'2.37',display_name:'Commerce Test, Paris',extratags:{opening_hours:'24/7',website:'https://example.com/'}}]})
   return r.fulfill({json:[{name:'Paris',address:{city:'Paris'},lat:'48.86',lon:'2.37',display_name:'Paris, France'}]})
  }
  return r.abort()
@@ -79,7 +79,16 @@ try{
  await page.press('#query','Enter')
  await page.waitForSelector('#results .searchResult')
  assert.match(await read('#results'),/Commerce Test/)
+ await click('#results .choice')
+ assert.match(await read('#source'),/OpenStreetMap/)
+ assert.equal(await page.locator('#osmHours').getAttribute('href'),'https://www.openstreetmap.org/way/123')
+ assert.equal(await page.locator('#shopWebsite').getAttribute('href'),'https://example.com/')
+ await click('#hours')
+ assert.match(await page.locator('#hoursSource').innerText(),/OpenStreetMap/)
+ assert.equal(await page.locator('#hoursSource a').first().getAttribute('href'),'https://www.openstreetmap.org/way/123')
  await click('#close')
+ await click('#tabs a[href="#home"]')
+ await page.waitForSelector('#home #finder #searchBox')
  await page.fill('#query','Super U')
  await page.press('#query','Enter')
  await page.waitForSelector('#results .searchResult')

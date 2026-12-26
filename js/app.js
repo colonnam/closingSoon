@@ -12,6 +12,7 @@ import {clock,minute,schedule} from './schedule.js'
 import {paint,duration} from './progress.js'
 import {search,nearby} from './search.js'
 import {locate} from './geolocation.js'
+import {hoursSource,osmPlaceURL,shopWebsite} from './hours-source.js'
 import {suggestions} from './suggestions.js'
 import {navigation,route} from './routing.js'
 import {draw} from './map.js'
@@ -59,7 +60,13 @@ function favorite(){
 
 function show(p){
   store=p
-  $('shopMeta').textContent=p.demo?'Simulation':p.manual?'Horaires modifiés sur cet appareil':'Horaires OpenStreetMap · à vérifier auprès du commerce'
+  $('shopMeta').textContent=hoursSource(p)
+  const sourceLink=$('osmHours')
+  sourceLink.hidden=!osmPlaceURL(p)
+  if(!sourceLink.hidden)sourceLink.href=osmPlaceURL(p)
+  const website=$('shopWebsite')
+  website.hidden=!shopWebsite(p)
+  if(!website.hidden)website.href=shopWebsite(p)
   $('changeHours').hidden=!p.hours
   $('syncStore').hidden=p.demo||p.lat==null||!!p.manual
   $('defaultsStore').textContent='Visite · '+(p.duration??prefs.visit)+' min · Priorité '+(p.priority??prefs.priority)+'/10'
@@ -68,7 +75,7 @@ function show(p){
   dayKey=null
   $('store').textContent=p.name
   $('address').textContent=p.label
-  $('source').textContent=p.demo?'Exemple interactif':p.manual?'Horaires saisis':p.lat==null?'Saisie manuelle':'OpenStreetMap'
+  $('source').textContent=hoursSource(p)
   $('hours').childNodes[1].textContent=p.hours&&parse(p)?'Voir les horaires':'Saisir les horaires'
   $('addShop').hidden=p.demo||!coordinates(p)
   $('shareShop').hidden=p.demo||!coordinates(p)

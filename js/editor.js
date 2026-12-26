@@ -1,8 +1,28 @@
 import {$,modal,close} from './ui.js'
 import {weeklyHours,days,formatClock,twelve,schedule} from './schedule.js'
+import {hoursSource,osmPlaceURL,shopWebsite} from './hours-source.js'
 
 export function editor(store,plan,apply){
-  modal('Horaires de la semaine','<div id="week"></div><p id="zone"></p><button class="primary" id="edit">Modifier les horaires</button>')
+  modal('Horaires de la semaine','<p id="hoursSource"></p><div id="week"></div><p id="zone"></p><button class="primary" id="edit">Modifier les horaires</button>')
+  $('hoursSource').textContent=hoursSource(store)
+  const url=osmPlaceURL(store)
+  if(url){
+    const link=document.createElement('a')
+    link.href=url
+    link.target='_blank'
+    link.rel='noopener noreferrer'
+    link.textContent='Voir la fiche OpenStreetMap pour proposer une correction'
+    $('hoursSource').append(' · ',link)
+  }
+  const site=shopWebsite(store)
+  if(site){
+    const link=document.createElement('a')
+    link.href=site
+    link.target='_blank'
+    link.rel='noopener noreferrer'
+    link.textContent='Consulter le site indiqué sur OpenStreetMap'
+    $('hoursSource').append(' · ',link)
+  }
   $('zone').textContent='Heure du magasin · '+store.zone
   if(!plan) $('week').textContent='Horaires absents ou incertains. Renseigne les créneaux habituels.'
   else plan.week.forEach(({name,hours},i)=>{

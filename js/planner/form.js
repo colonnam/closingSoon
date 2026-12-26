@@ -1,5 +1,6 @@
 import {$,escape as esc,decorate,modal,close,choice} from '../ui.js'
 import {plans} from '../core/storage.js'
+import {hoursSource} from '../hours-source.js'
 import {transports,select,numeric,check,inputDate,endpoint,addMenu,pickFavorites,editStep,hoursText,editStopHours} from './controls.js'
 
 function stopCard(p,i,draft){
@@ -7,6 +8,7 @@ function stopCard(p,i,draft){
     <div class="between"><h2><span class="rank">${i+1}</span>${esc(p.name)}</h2>
     <button data-tool="remove" aria-label="Retirer ${esc(p.name)}"><i data-icon="Trash2"></i></button></div>
     <small>${esc(p.label)}</small>
+    <small>${esc(hoursSource(p))}</small>
     <button data-tool="hours" class="link"><i data-icon="CalendarDays"></i>${hoursText(p,draft.start||Date.now())} <i data-icon="Pencil"></i></button>
     <div class="between"><button class="secondary stepButton" data-tool="edit">
       ${p.priority===10?'Obligatoire':'Priorité '+p.priority+'/10'} · ${p.auto?'Auto dès '+p.min+' min':p.duration+' min'} <i data-icon="Pencil"></i>

@@ -4,6 +4,7 @@ import {duration} from '../progress.js'
 import {navigation} from '../routing.js'
 import {showMap} from './map.js'
 import {transports} from './controls.js'
+import {hoursSource} from '../hours-source.js'
 import {conflictTitle,conflictMessage} from './messages.js'
 
 export const colors=['#6941ed','#047e74','#c45015','#1265bd']
@@ -40,7 +41,7 @@ export function timeline(run,events){
       <small>${esc(p.label)} · ${esc(zoneOf(p))}</small>
       <div class="numbers"><span>Arrivée<b>${stamp(row.arrival,p)}</b></span><span>Visite<b>${minutes(row.duration)}</b></span><span>Départ<b>${stamp(row.end,p)}</b></span></div>
       <p>${times}${row.unbounded?'':' · Sortie limite <b>'+stamp(row.deadline,p)+'</b>'}</p>
-      <small>${!row.continuous?'Fermeture '+stamp(row.limit+draft.safety*minute,p):'Ouvert en continu'}${row.unbounded?'':' · '+Math.floor((row.deadline-row.end)/minute)+' min de marge'}</small>
+      <small>${esc(hoursSource(p))} · ${!row.continuous?'Fermeture '+stamp(row.limit+draft.safety*minute,p):'Ouvert en continu'}${row.unbounded?'':' · '+Math.floor((row.deadline-row.end)/minute)+' min de marge'}</small>
       <div class="pair">${gps(before,p,draft.mode)}<button class="secondary" data-change="${row.index}">Ajuster</button></div>
     </article>`
   }).join('')
