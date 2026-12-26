@@ -62,14 +62,16 @@ export async function nearby(p,radius=250,category="all"){
   const dx=dy/Math.max(0.01,Math.cos(p.lat*Math.PI/180))
   const bounds=[p.lat-dy,p.lon-dx,p.lat+dy,p.lon+dx].map(n=>n.toFixed(5))
   const filters={
-    all:['["shop"]','["amenity"~"^(pharmacy|restaurant|fast_food|bank|post_office|cafe)$"]'],
+    all:['["shop"]','["amenity"~"^(pharmacy|restaurant|fast_food|bank|post_office|cafe|bar|pub)$"]'],
     food:['["shop"~"^(supermarket|convenience|greengrocer|butcher|deli)$"]'],
+    supermarket:['["shop"~"^(supermarket|convenience)$"]'],
     pharmacy:['["amenity"="pharmacy"]','["shop"="chemist"]'],
     bakery:['["shop"~"^(bakery|pastry)$"]'],
     clothes:['["shop"~"^(clothes|shoes|fashion|jewelry|bag)$"]'],
     sport:['["shop"~"^(sports|bicycle|outdoor)$"]'],
     diy:['["shop"~"^(doityourself|hardware|garden_centre)$"]'],
-    restaurant:['["amenity"~"^(restaurant|fast_food|cafe)$"]'],
+    restaurant:['["amenity"~"^(restaurant|fast_food)$"]'],
+    bar:['["amenity"~"^(bar|pub|cafe)$"]'],
     services:['["amenity"~"^(post_office|bank|atm)$"]']
   }
   const targets=filters[category].map(filter=>'nwr'+filter+'('+bounds.join(',')+');')

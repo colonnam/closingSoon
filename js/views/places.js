@@ -9,8 +9,9 @@ import {duration} from '../progress.js'
 import {matrixFor} from '../planner/matrix.js'
 import {suggestions} from '../suggestions.js'
 
-const categories={all:'Tous les commerces',food:'Alimentation',pharmacy:'Pharmacie',bakery:'Boulangerie',clothes:'Shopping',sport:'Sport',diy:'Bricolage',restaurant:'Restauration',services:'Services'}
-const names={supermarket:'Supermarché',convenience:'Épicerie',pharmacy:'Pharmacie',bakery:'Boulangerie',clothes:'Vêtements',sports:'Sport',restaurant:'Restaurant',cafe:'Café',bank:'Banque',shoes:'Chaussures',fast_food:'Restauration rapide',bicycle:'Cycles',doityourself:'Bricolage'}
+const categories={all:'Tous les lieux',supermarket:'Supermarchés et épiceries',restaurant:'Restaurants',bar:'Bars et cafés',bakery:'Boulangeries',pharmacy:'Pharmacies',food:'Alimentation',clothes:'Shopping',sport:'Sport',diy:'Bricolage',services:'Services'}
+const names={supermarket:'Supermarché',convenience:'Épicerie',pharmacy:'Pharmacie',bakery:'Boulangerie',clothes:'Vêtements',sports:'Sport',restaurant:'Restaurant',bar:'Bar',pub:'Pub',cafe:'Café',bank:'Banque',shoes:'Chaussures',fast_food:'Restauration rapide',bicycle:'Cycles',doityourself:'Bricolage'}
+const mapIcons={supermarket:'🛒',convenience:'🛒',restaurant:'🍽️',fast_food:'🍔',bar:'🍺',pub:'🍺',cafe:'☕',bakery:'🥖',pastry:'🥐',pharmacy:'💊',chemist:'💊',clothes:'👕',shoes:'👟',sports:'⚽',bicycle:'🚲',bank:'🏦',post_office:'✉️',doityourself:'🔧'}
 const options=(items,selected)=>Object.entries(items).map(([v,name])=>'<option value="'+esc(v)+'" '+(String(selected)===v?'selected':'')+'>'+esc(name)+'</option>').join('')
 const distances=n=>n<1000?n+' m':(n/1000).toFixed(1).replace('.',',')+' km'
 let center,actions,leaf,sort='custom',nearMode=false
@@ -185,10 +186,11 @@ export function explore(callback=actions.pick){
   </div>`)
   const box=$('explore')
   const list=$('nearRows'),message=$('nearMessage')
-  let rows=[],map,local=center
+  let rows=[],map,local=center,requestId=0
   const select=p=>{close();callback(p)}
   function show(){
     map?.remove()
+    map=null
     list.replaceChildren()
     const shown=rows.map(details).filter(s=>(!$('openOnly').checked||s.state?.open)&&(!$('inTime').checked||s.reachable))
     message.textContent=rows.length&&!shown.length?'Aucun commerce ne correspond aux filtres.':''
@@ -203,12 +205,14 @@ export function explore(callback=actions.pick){
       const btn=document.createElement('button')
       btn.textContent=p.name+' · '+caption
       btn.onclick=()=>select(p)
-      L.circleMarker(p,{color:'#6941ed',radius:9,fillOpacity:.9}).bindPopup(btn).addTo(map)
+      const icon=L.divIcon({className:'placePin',html:'<span aria-hidden="true">'+(mapIcons[p.category]||'🏪')+'</span>',iconSize:[38,38],iconAnchor:[19,19]})
+      L.marker(p,{icon,title:p.name+' · '+(names[p.category]||p.category||'Commerce')}).bindPopup(btn).addTo(map)
     }
     if(shown.length>1)map.fitBounds(shown.map(x=>x.p),{padding:[26,26]})
   }
   async function run(origin){
     if(!active(box))return
+    const request=++requestId
     const button=$('scan')
     local=center=origin
     button.hidden=false
@@ -216,15 +220,16 @@ export function explore(callback=actions.pick){
     message.textContent='Recherche en cours…'
     rows=[]
     map?.remove()
+    map=null
     list.replaceChildren()
     try{
       const results=await nearby(origin,+$('radius').value,$('category').value)
-      if(!active(box))return
+      if(!active(box)||request!==requestId)return
       rows=results
       show()
       if(!rows.length)message.textContent='Aucun résultat. Élargis la zone.'
-    }catch(e){message.textContent=e.message}
-    finally{button.disabled=false}
+    }catch(e){if(active(box)&&request===requestId)message.textContent=e.message}
+    finally{if(request===requestId)button.disabled=false}
   }
   $('loc').onclick=async()=>{
     message.textContent='Localisation en cours…'
@@ -232,6 +237,7 @@ export function explore(callback=actions.pick){
   }
   $('area').onclick=()=>lookup('Centre de la recherche',p=>{center=p;explore(callback)},true)
   $('scan').onclick=()=>run(local)
+  $('category').onchange=$('radius').onchange=()=>{if(local)run(local)}
   $('openOnly').onchange=$('inTime').onchange=show
   $('viewMap').onclick=()=>{nearMode=!nearMode;show()}
   if(local)run(local)

@@ -59,7 +59,7 @@ function favorite(){
 
 function show(p){
   store=p
-  $('shopMeta').textContent=p.demo?'Simulation':p.fetched?'Récupéré le '+new Date(p.fetched).toLocaleString('fr-FR'):'Date inconnue'
+  $('shopMeta').textContent=p.demo?'Simulation':p.manual?'Horaires modifiés sur cet appareil':'Horaires OpenStreetMap · à vérifier auprès du commerce'
   $('changeHours').hidden=!p.hours
   $('syncStore').hidden=p.demo||p.lat==null||!!p.manual
   $('defaultsStore').textContent='Visite · '+(p.duration??prefs.visit)+' min · Priorité '+(p.priority??prefs.priority)+'/10'

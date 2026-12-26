@@ -21,6 +21,17 @@ const intercept=async r=>{
  const url=new URL(r.request().url())
  if(url.origin===new URL(target).origin)return r.continue()
  if(url.hostname==='photon.komoot.io')return r.fulfill({json:{features:[{properties:{name:'Commerce Test',city:'Paris'},geometry:{coordinates:[2.37,48.86]}}]}})
+ if(url.pathname.includes('interpreter')){
+  const query=url.searchParams.get('data')||''
+  const items=[
+   {id:101,type:'node',lat:48.857,lon:2.366,tags:{name:'Marché',shop:'supermarket'}},
+   {id:102,type:'node',lat:48.8575,lon:2.366,tags:{name:'Bistro',amenity:'restaurant'}},
+   {id:103,type:'node',lat:48.8578,lon:2.366,tags:{name:'Café',amenity:'bar'}}
+  ]
+  const selected=query.includes('restaurant|fast_food)$')?items.filter(i=>i.tags.amenity==='restaurant'):
+    query.includes('bar|pub|cafe)$')?items.filter(i=>i.tags.amenity==='bar'):items
+  return r.fulfill({json:{elements:selected}})
+ }
  if(!url.host.includes('tile'))console.log(url.pathname.slice(0,35))
  if(url.pathname.includes('table/v1')){
   const n=url.pathname.split('/').pop().split(';').length
@@ -50,6 +61,18 @@ try{
  await page.waitForTimeout(500)
  await shot('home')
  assert.deepEqual(errors,[])
+ await click('#around')
+ await click('#loc')
+ await page.waitForSelector('#nearRows .shopRow')
+ await click('#viewMap')
+ assert.equal(await page.locator('#picker .placePin').count(),3)
+ assert.match(await page.locator('#picker .placePin').allTextContents().then(xs=>xs.join('')),/🛒.*🍽️.*🍺/)
+ await page.selectOption('#category','restaurant')
+ await page.waitForFunction(()=>document.querySelectorAll('#picker .placePin').length===1)
+ assert.match(await page.locator('#picker .placePin').innerText(),/🍽️/)
+ await page.selectOption('#category','bar')
+ await page.waitForFunction(()=>document.querySelector('#picker .placePin')?.textContent.includes('🍺'))
+ await click('#close')
  await page.fill('#query','Commer')
  await page.waitForSelector('#searchBox .suggestion')
  await page.press('#query','ArrowDown')
