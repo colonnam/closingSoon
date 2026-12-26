@@ -3,7 +3,7 @@ import {navigation} from '../routing.js'
 import {$,modal,close,toast,choice,share,load,save,escape as esc} from '../ui.js'
 import {prefs,plans,coordinates,match,fresh,step,validatePlan} from '../core/storage.js'
 import {navigate} from '../core/navigation.js'
-import {minute} from '../schedule.js'
+import {minute,schedule} from '../schedule.js'
 import {locate} from '../geolocation.js'
 import {formView} from './form.js'
 import {cleanMap} from './map.js'
@@ -15,7 +15,7 @@ function restoreContinuousLimits(saved){
   if(!saved?.plan?.rows)return saved
   for(const row of saved.plan.rows){
     if(row.limit==null){
-      row.limit=saved.until||saved.start+7*86400000
+      row.limit=saved.until??Number.MAX_SAFE_INTEGER
       row.continuous=true
     }
   }
@@ -24,6 +24,24 @@ function restoreContinuousLimits(saved){
 
 let draft=load('draft',null)||fresh()
 let run=restoreContinuousLimits(load('active',null))
+function usesLaterOpening(saved){
+  if(saved.departure!=null)return false
+  const nextDay=new Date(saved.start).setHours(24,0,0,0)
+  return saved.plan.rows.some(row=>{
+    if(row.start<nextDay)return false
+    if(row.wait>0)return true
+    try{
+      return !schedule(saved.draft.stops[row.index],saved.start).slots.some(slot=>slot.start<nextDay && slot.end>=row.end)
+    }catch{return true}
+  })
+}
+if(run && usesLaterOpening(run)){
+  draft={...run.original,stops:remaining(run),origin:run.draft.origin,done:run.done,start:run.start,until:null}
+  save('draft',draft)
+  run=null
+  save('active',null)
+  toast('Ancien parcours sur plusieurs jours. Vérifie le départ et relance le calcul.')
+}
 let last,controller
 const persist=()=>save('draft',draft)
 const stash=()=>save('active',run)
@@ -112,6 +130,10 @@ export function openPlan(p){
     try{
       const cached=await readTrip(p.savedId)
       if(!cached)return toast('Aucun résultat enregistré pour ce parcours.')
+      if(usesLaterOpening(cached)){
+        close()
+        return toast('Ancien résultat sur plusieurs jours. Ouvre le parcours pour le recalculer sur une journée.')
+      }
       if((run||draft.stops.length)&&!confirm('Remplacer le parcours actuel et sa progression ?'))return
       run=null
       stash()
@@ -124,7 +146,7 @@ export function openPlan(p){
       rerender()
     }catch{toast('Lecture du parcours indisponible.')}
   })
-  choice(menu,'Dupliquer','Réutiliser avec un départ immédiat',()=>replace({...p,savedId:null,start:null,until:null,name:p.name+' · copie'}))
+  choice(menu,'Dupliquer','Réutiliser avec un départ immédiat',()=>replace({...p,savedId:null,start:null,departure:null,until:null,name:p.name+' · copie'}))
   choice(menu,'Renommer',p.name,()=>{
     const name=prompt('Nom',p.name)?.trim()
     if(name){p.name=name;save('plans',plans);close();dispatchEvent(new Event('hashchange'))}
@@ -167,7 +189,7 @@ export function addSteps(rows){
 }
 
 function moveToDraft(){
-  draft=run?{...run.draft,start:null,done:run.done}:draft
+  draft=run?{...run.draft,start:null,departure:run.departure??run.start,done:run.done}:draft
   run=last=null
   stash()
   persist()
@@ -202,8 +224,8 @@ async function compute(original,changes={}){
     }
     if(!next.stops.length)throw Error('Ajoute au moins une étape.')
     const start=changes.start||Math.max(Date.now(),next.start||0)
-    if(running && !next.until && run?.until)next.until=run.until
-    const {points,task}=prepare(next,start)
+    const departure=Math.min(start,last?.departure??last?.start??next.departure??next.start??start)
+    const {points,task}=prepare(next,start,departure)
     if(last && !changes.running && !navigator.onLine)notify('Consultation des durées locales…')
     notify('Durées entre les étapes…')
     const {matrix,distances}=await matrixFor(points,next.mode,signal,notify)
@@ -230,7 +252,7 @@ async function compute(original,changes={}){
     const plan=await solve({...task,matrix:costs},signal,notify)
     signal.throwIfAborted()
     if(locked && next.stops[plan.rows[0]?.index]?.id!==locked)throw Error('La prolongation est incompatible avec le parcours.')
-    const proposal={draft:next,original,plan,distances,start,running,done,arrived:locked?start:null,paused:null,until:task.until}
+    const proposal={departure,draft:next,original,plan,distances,start,running,done,arrived:locked?start:null,paused:null,until:task.until}
     if(running){
       const dropped=run?.plan.rows.map(r=>run.draft.stops[r.index]).filter(p=>!done.some(d=>d.id===p.id)&&!plan.rows.some(r=>next.stops[r.index].id===p.id))||[]
       const added=plan.rows.map(r=>next.stops[r.index]).filter(p=>!run?.plan.rows.some(r=>run.draft.stops[r.index].id===p.id))

@@ -32,14 +32,14 @@ export function timeline(run,events){
     wait+=row.wait
     previous=row.index
     const times=row.maximum!=null?
-      'Minimum '+minutes(row.minimum)+' · Maximum individuel '+minutes(row.maximum):'Durée fixe'
+      'Minimum '+minutes(row.minimum)+' · Maximum individuel '+minutes(row.maximum):row.minimum!=null?'Minimum '+minutes(row.minimum)+' · Sans maximum':'Durée fixe'
     return `<article id="leg${i+1}" class="leg card" style="--segment:${colors[i%4]}">
       <small>${duration(row.travel)} · ${(length/1000).toFixed(2)} km${row.wait?' · Attente '+duration(row.wait):''}</small>
       <button class="stopTitle" data-zoom="${i}"><span>${i+1}</span>${esc(p.name)} <b>${p.priority}/10</b></button>
       <small>${esc(p.label)} · ${esc(zoneOf(p))}</small>
       <div class="numbers"><span>Arrivée<b>${stamp(row.arrival,p)}</b></span><span>Visite<b>${minutes(row.duration)}</b></span><span>Départ<b>${stamp(row.end,p)}</b></span></div>
-      <p>${times} · Sortie limite <b>${stamp(row.deadline,p)}</b></p>
-      <small>${!row.continuous?'Fermeture '+stamp(row.limit+draft.safety*minute,p):'Ouvert en continu'} · ${Math.floor((row.deadline-row.end)/minute)} min de marge</small>
+      <p>${times}${row.unbounded?'':' · Sortie limite <b>'+stamp(row.deadline,p)+'</b>'}</p>
+      <small>${!row.continuous?'Fermeture '+stamp(row.limit+draft.safety*minute,p):'Ouvert en continu'}${row.unbounded?'':' · '+Math.floor((row.deadline-row.end)/minute)+' min de marge'}</small>
       <div class="pair">${gps(before,p,draft.mode)}<button class="secondary" data-change="${row.index}">Ajuster</button></div>
     </article>`
   }).join('')
@@ -68,7 +68,7 @@ export function timeline(run,events){
     ${running&&first?`<section class="card panel live">
       <small>Étape en cours · ${run.done.length} terminée(s)</small>
       <h2>${esc(first.name)}</h2>
-      <div class="liveDial" id="liveDial"><div><small>${paused?'En pause':arrived?'Avant le départ limite':'Avant l’arrivée prévue'}</small><strong id="remaining" role="timer"></strong></div></div>
+      <div class="liveDial" id="liveDial"><div><small>${paused?'En pause':arrived?(plan.rows[0].unbounded?'Avant le départ prévu':'Avant le départ limite'):'Avant l’arrivée prévue'}</small><strong id="remaining" role="timer"></strong></div></div>
       <p id="warning" role="status"></p>
       <button class="primary" id="advance">${paused?'Reprendre':arrived?'J’ai terminé':'Je suis arrivé'}</button>
       ${paused?'':'<div class="pair">'+button('delay','+ 5 minutes')+button('skip','Passer')+'</div>'+button('pause','Mettre en pause','link')}
@@ -97,12 +97,12 @@ export function monitor(run,prefs){
   if(!run?.running||!run.plan.rows.length)return
   const first=run.plan.rows[0]
   const now=run.paused||Date.now()
-  const deadline=run.arrived?first.deadline:first.arrival
+  const deadline=run.arrived?(first.unbounded?first.end:first.deadline):first.arrival
   const seconds=Math.ceil(Math.abs(deadline-now)/1000)
   const timer=$('remaining')
   if(timer)timer.textContent=(now>deadline?'+ ':'')+Math.floor(seconds/60)+' min '+String(seconds%60).padStart(2,'0')+' s'
   const remaining=first.deadline-now-(run.arrived?0:first.duration*minute)
-  const warning=remaining<0?'Retard sur le parcours. Recalcule les étapes restantes.':remaining<=5*minute?'Départ imminent · '+Math.ceil(remaining/minute)+' min de marge.':'Départ limite à '+format(first.deadline,run.draft.stops[first.index],run.start)
+  const warning=first.unbounded?'Ouvert en continu · départ prévu à '+format(first.end,run.draft.stops[first.index],run.start):remaining<0?'Retard sur le parcours. Recalcule les étapes restantes.':remaining<=5*minute?'Départ imminent · '+Math.ceil(remaining/minute)+' min de marge.':'Départ limite à '+format(first.deadline,run.draft.stops[first.index],run.start)
   if($('warning'))$('warning').textContent=warning
   $('liveDial')?.style.setProperty('--progress',Math.max(0,Math.min(100,100*(now-(run.arrived||run.start))/Math.max(1,deadline-(run.arrived||run.start))))+'%')
   const current=run.draft.stops[first.index]

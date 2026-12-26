@@ -28,9 +28,12 @@ export function simulate(task,order,times){
   const last=task.destination==null?0:task.matrix[previous][task.destination]
   if(!Number.isFinite(last)||time+last>task.until)return
   let deadline=task.until-last
+  let unbounded=task.until===Number.MAX_SAFE_INTEGER
   let slack=Infinity
   for(let i=rows.length-1;i>=0;i--){
     const row=rows[i]
+    unbounded=unbounded && row.continuous
+    if(unbounded)row.unbounded=true
     row.deadline=Math.min(deadline,row.limit)
     slack=Math.min(slack,row.deadline-row.end)
     deadline=row.deadline-row.duration*minute-row.travel
@@ -43,7 +46,8 @@ export const minima=task=>task.stops.map(s=>s.auto?s.min:s.duration)
 export function allocate(task,order){
   const times=minima(task)
   const automatic=order.filter(i=>task.stops[i].auto)
-  const room=i=>Math.min(task.stops[i].max??1440,Math.floor((task.until-task.start)/minute))
+  const unlimited=new Set(simulate(task,order,times).rows.filter(row=>row.unbounded).map(row=>row.index))
+  const room=i=>Math.min(task.stops[i].max??(unlimited.has(i)?task.stops[i].min:1440),Math.floor((task.until-task.start)/minute))
   function maximum(i){
     const original=times[i]
     let low=original,high=room(i)
@@ -75,7 +79,7 @@ export function allocate(task,order){
   for(const row of result.rows){
     const item=task.stops[row.index]
     if(!item.auto)continue
-    row.maximum=maximum(row.index)
+    if(!row.unbounded || item.max!=null)row.maximum=maximum(row.index)
     row.minimum=item.min
   }
   return result

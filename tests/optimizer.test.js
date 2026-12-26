@@ -99,15 +99,52 @@ test('à priorité égale, le trajet et l’attente priment sur la durée de vis
   assert.deepEqual(result.rows.map(row=>row.index),[0])
 })
 
-test('sans heure limite, une visite peut se terminer après minuit',()=>{
-  const start=Date.parse('2026-03-02T22:30:00Z')
-  const shop={name:'Nuit',lat:48.85,lon:2.35,zone:'Europe/Paris',hours:'Mo 22:00-02:00',priority:10,duration:40,min:5,auto:false}
+test('un créneau de nuit reste valable après minuit, sans attendre la prochaine ouverture',()=>{
+  const start=+new Date(2026,2,2,23,30)
+  const shop={name:'Nuit',lat:48.85,lon:2.35,zone:Intl.DateTimeFormat().resolvedOptions().timeZone,hours:'Mo 22:00-02:00',priority:10,duration:40,min:5,auto:false}
   const draft={origin:{name:'Départ',lat:48.85,lon:2.35,zone:'Europe/Paris'},stops:[shop],safety:0,returnHome:false}
   const {task}=prepare(draft,start)
-  assert.equal(task.until,start+7*86400000)
   task.matrix=[[0,0],[0,0]]
-  assert.equal(optimize(task).rows.length,1)
-  assert.equal(optimize(task).rows[0].end,start+40*m)
+  assert.equal(optimize(task).finish,start+40*m)
+  task.stops[0].duration=150
+  task.destination=1
+  task.matrix[0][1]=10*m
+  assert.equal(optimize(task).finish,start+160*m)
+  task.until=start+155*m
+  assert.equal(optimize(task).conflict,true)
+  const late=prepare(draft,start+60*m,start).task
+  late.matrix=task.matrix
+  assert.equal(optimize(late).finish,start+100*m)
+  shop.hours='Tu 09:00-17:00'
+  assert.equal(prepare(draft,start+60*m,start).task.stops[0].slots.length,0)
+})
+
+test('à 17 h, C reste le jour même en automatique ou déclenche un conflit',()=>{
+  const start=+new Date(2026,2,2,17)
+  const stops=[19,20,18].map((h,i)=>({
+    name:'ABC'[i],zone:Intl.DateTimeFormat().resolvedOptions().timeZone,
+    hours:'Mo-Su 09:00-'+h+':00',priority:i===2?10:5,auto:i===2,min:5,duration:15
+  }))
+  const {task}=prepare({stops,safety:5},start)
+  task.matrix=[[0,5,10,5],[5,0,5,10],[10,5,0,15],[5,10,15,0]].map(row=>row.map(t=>t*m))
+  const result=optimize(task)
+  assert.equal(result.rows.length,3)
+  assert.equal(result.rows.find(row=>row.index===2).end,start+55*m)
+  task.stops[2].min=45
+  assert.equal(optimize(task).conflict,true)
+  task.stops[2].priority=1
+  assert.deepEqual(optimize(task).excluded.map(x=>x.index),[2])
+})
+
+test('sans fermeture ni heure de fin, une visite automatique reste au minimum',()=>{
+  const p=scenario(1)
+  p.until=Number.MAX_SAFE_INTEGER
+  Object.assign(p.stops[0],{auto:true,min:15})
+  p.stops[0].slots[0].continuous=true
+  const row=optimize(p).rows[0]
+  assert.equal(row.duration,15)
+  assert.equal(row.unbounded,true)
+  assert.equal(row.maximum,undefined)
 })
 
 test('le suivi d’un commerce ouvert en continu reste valide après sauvegarde',()=>{

@@ -44,14 +44,16 @@ export async function matrixFor(points,mode,signal,notify){
   return value
 }
 
-export function prepare(draft,start){
-  const until=draft.until || start+7*86400000
-  if(until<=start || until-start>7*86400000)throw Error('Choisis une fin après le départ, dans les sept jours suivants.')
+export function prepare(draft,start,departure=start){
+  // The departure day selects openings. A night shift keeps its actual closing time.
+  const nextDay=new Date(departure).setHours(24,0,0,0)
+  const until=draft.until??Number.MAX_SAFE_INTEGER
+  if(until<=start)throw Error('Choisis une heure de fin après le départ.')
   const stops=draft.stops.map(shop=>{
     let slots
     try{
-      const plan=schedule(shop,start)
-      slots=plan.slots.filter(slot=>slot.end>start && slot.start<until).map(slot=>({
+      const plan=schedule(shop,departure)
+      slots=plan.slots.filter(slot=>slot.end>start && slot.start<Math.min(nextDay,until)).map(slot=>({
         start:slot.start,end:slot.end,continuous:slot.end===plan.limit
       }))
     }catch{throw Error('Complète les horaires de '+shop.name+' avant le calcul.')}

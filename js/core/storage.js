@@ -37,7 +37,7 @@ export function validatePlan(p){
       (s.max!=null&&!number(s.max,s.min,1440)))throw Error('Vérifie les durées et priorités de '+s.name+'.')
   }
   if(new Set(p.stops.map(key)).size!==p.stops.length)throw Error('Un commerce figure deux fois dans le parcours.')
-  for(const date of [p.start,p.until])if(date!=null && !number(date,0,8640000000000000))throw Error('Date invalide.')
+  for(const date of [p.start,p.until,p.departure])if(date!=null && !number(date,0,8640000000000000))throw Error('Date invalide.')
   return p
 }
 

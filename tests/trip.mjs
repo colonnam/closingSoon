@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 const target=process.argv[2]||'http://127.0.0.1:8216/'
 const engine=process.argv[3]||'chrome'
 const browser=await ({chrome:chromium,webkit,firefox})[engine].launch(engine==='chrome'&&!process.env.CI?{channel:'chrome'}:{})
-const context=await browser.newContext({viewport:{width:375,height:812},serviceWorkers:'allow',hasTouch:true,permissions:['geolocation'],geolocation:{latitude:48.856,longitude:2.365,accuracy:10}})
+const context=await browser.newContext({timezoneId:'Europe/Paris',viewport:{width:375,height:812},serviceWorkers:'allow',hasTouch:true,permissions:['geolocation'],geolocation:{latitude:48.856,longitude:2.365,accuracy:10}})
 const page=await context.newPage()
+// Leave enough time for all three visits even when CI runs near midnight.
+await page.clock.setFixedTime(new Date('2026-03-02T10:00:00Z'))
 const errors=[]
 page.on('pageerror',e=>{errors.push(e.message);console.error(e.message,e.stack?.slice(0,200))})
 page.on('console',m=>{if(m.type()==='warning')console.log(m.text().slice(0,90))})
@@ -147,6 +149,18 @@ try{
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' '+width)
   }
  }
+ await page.evaluate(()=>{
+   const run=JSON.parse(localStorage.getItem('cs-active'))
+   delete run.departure
+   run.plan.rows[0].start=run.start+86400000
+   run.plan.rows[0].wait=3600000
+   localStorage.setItem('cs-active',JSON.stringify(run))
+ })
+ await page.reload()
+ await click('#tabs a[href="#planner"]')
+ await page.waitForSelector('#tripForm')
+ assert.equal(await page.locator('[data-stop]').count(),2)
+ assert.equal(await page.locator('#advance').count(),0)
  assert.deepEqual(errors,[])
  console.log('Parcours complet validé',engine)
 } catch(e){

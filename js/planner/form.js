@@ -26,7 +26,7 @@ export function formView(draft,actions){
     <label>Point de départ<button type="button" class="secondary" id="chooseStart"><i data-icon="MapPin"></i>${esc(draft.origin?.name||'Ma position ou une adresse')}</button></label>
     <div class="pair">
       <label>Départ<input name="start" type="datetime-local" value="${inputDate(draft.start)}"><small>Vide pour maintenant</small></label>
-      <label>Fin au plus tard<input name="until" type="datetime-local" value="${inputDate(draft.until)}"><small>Sans limite · recherche sur 7 jours</small></label>
+      <label>Fin au plus tard<input name="until" type="datetime-local" value="${inputDate(draft.until)}"><small>Facultatif, retour compris. Sans limite saisie, chaque visite se termine avant la fermeture du commerce.</small></label>
     </div>
     <small>Dates et heures de ton appareil · ${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</small>
     <div class="pair">${select('mode','Transport',transports,draft.mode)}${numeric('safety','Marge (min)',draft.safety,0,120)}</div>
@@ -61,7 +61,7 @@ export function formView(draft,actions){
   form.oninput=sync
   form.onchange=e=>{
     sync()
-    if(e.target.name==='start')actions.render()
+    if(e.target.name==='start'){delete draft.departure;actions.persist();actions.render()}
   }
   const manual=box.querySelector('[name=manualOrder]')
   if(manual)manual.onchange=sync
