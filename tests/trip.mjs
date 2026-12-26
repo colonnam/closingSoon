@@ -20,6 +20,7 @@ const shops=['Pharmacie','Supermarché','Fleuriste'].map((name,i)=>store(name,i)
 const intercept=async r=>{
  const url=new URL(r.request().url())
  if(url.origin===new URL(target).origin)return r.continue()
+ if(url.hostname==='photon.komoot.io')return r.fulfill({json:{features:[{properties:{name:'Commerce Test',city:'Paris'},geometry:{coordinates:[2.37,48.86]}}]}})
  if(!url.host.includes('tile'))console.log(url.pathname.slice(0,35))
  if(url.pathname.includes('table/v1')){
   const n=url.pathname.split('/').pop().split(';').length
@@ -36,7 +37,7 @@ const intercept=async r=>{
    const local=url.searchParams.has('viewbox') && url.searchParams.get('bounded')==='1'
    return r.fulfill({json:(local?[0.1,0.001]:[1]).map(delta=>({name:'Super U',category:'shop',type:'supermarket',address:{city:delta===0.001?'Proche':'Loin'},lat:48.856+delta,lon:2.365,display_name:'Super U, France'}))})
   }
-  if(url.searchParams.get('q')==='Commerce Test')return r.fulfill({json:[{name:'Commerce Test',category:'shop',type:'supermarket',address:{city:'Paris'},lat:'48.86',lon:'2.37',display_name:'Commerce Test, Paris',extratags:{opening_hours:'24/7'}}]})
+  if(url.searchParams.get('q').startsWith('Commerce Test'))return r.fulfill({json:[{name:'Commerce Test',category:'shop',type:'supermarket',address:{city:'Paris'},lat:'48.86',lon:'2.37',display_name:'Commerce Test, Paris',extratags:{opening_hours:'24/7'}}]})
   return r.fulfill({json:[{name:'Paris',address:{city:'Paris'},lat:'48.86',lon:'2.37',display_name:'Paris, France'}]})
  }
  return r.abort()
@@ -49,6 +50,13 @@ try{
  await page.waitForTimeout(500)
  await shot('home')
  assert.deepEqual(errors,[])
+ await page.fill('#query','Commer')
+ await page.waitForSelector('#searchBox .suggestion')
+ await page.press('#query','ArrowDown')
+ await page.press('#query','Enter')
+ await page.waitForSelector('#results .searchResult')
+ assert.match(await read('#results'),/Commerce Test/)
+ await click('#close')
  await page.fill('#query','Super U')
  await page.press('#query','Enter')
  await page.waitForSelector('#results .searchResult')

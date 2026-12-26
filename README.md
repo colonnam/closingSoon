@@ -45,6 +45,7 @@ Les durées proviennent d’une matrice OSRM asymétrique. Les créneaux d’ouv
 
 ## Données et services
 
+- Photon reçoit les textes saisis pour les suggestions et, si disponible, une position arrondie au centième de degré.
 - Nominatim reçoit les recherches et, pour une recherche locale, une zone centrée sur des coordonnées arrondies au centième de degré.
 - Overpass reçoit le centre et la zone de recherche des commerces proches.
 - OSRM FOSSGIS reçoit les coordonnées des points d’un trajet ou d’une matrice et journalise ses requêtes.
@@ -53,7 +54,7 @@ Les durées proviennent d’une matrice OSRM asymétrique. Les créneaux d’ouv
 
 La position GPS utilisée dans un parcours est stockée sur l’appareil avec celui-ci. Elle est retirée lors du partage du parcours. Les adresses de magasins et les horaires sont inclus dans le lien partagé. Les réglages permettent l’export JSON et l’effacement des données locales.
 
-Les services sont configurés dans js/config.js. Leurs conditions et limites doivent être respectées à l’échelle de l’application. La recherche n’utilise pas d’autocomplétion.
+Les services sont configurés dans js/config.js. Leurs conditions et limites doivent être respectées à l’échelle de l’application. Les suggestions utilisent Photon et les recherches validées utilisent Nominatim.
 
 ## Licences
 

@@ -7,6 +7,7 @@ import {locate} from '../geolocation.js'
 import {editor} from '../editor.js'
 import {duration} from '../progress.js'
 import {matrixFor} from '../planner/matrix.js'
+import {suggestions} from '../suggestions.js'
 
 const categories={all:'Tous les commerces',food:'Alimentation',pharmacy:'Pharmacie',bakery:'Boulangerie',clothes:'Shopping',sport:'Sport',diy:'Bricolage',restaurant:'Restauration',services:'Services'}
 const names={supermarket:'Supermarché',convenience:'Épicerie',pharmacy:'Pharmacie',bakery:'Boulangerie',clothes:'Vêtements',sports:'Sport',restaurant:'Restaurant',cafe:'Café',bank:'Banque',shoes:'Chaussures',fast_food:'Restauration rapide',bicycle:'Cycles',doityourself:'Bricolage'}
@@ -135,6 +136,7 @@ export function lookup(title,callback,addressOnly=false,departure=null){
     }catch(err){list.textContent=err.message}
     finally{form.lastElementChild.disabled=false}
   }
+  suggestions($('lookup').elements[0],$('lookup'),async()=>addressOnly?null:departure||await searchOrigin())
   $('lookup').elements[0].focus()
 }
 

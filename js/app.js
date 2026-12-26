@@ -12,6 +12,7 @@ import {clock,minute,schedule} from './schedule.js'
 import {paint,duration} from './progress.js'
 import {search,nearby} from './search.js'
 import {locate} from './geolocation.js'
+import {suggestions} from './suggestions.js'
 import {navigation,route} from './routing.js'
 import {draw} from './map.js'
 import {editor} from './editor.js'
@@ -202,6 +203,7 @@ $('searchBox').onsubmit=e=>{
   if(value.length>=3) results(value)
   else $('query').focus()
 }
+suggestions($('query'),$('searchBox'),searchOrigin)
 
 function chooseOrigin(){
   modal('Point de départ',`<form id="manual"><input type="search" required minlength="3" placeholder="Adresse de départ" aria-label="Adresse de départ"><button class="primary">Rechercher</button></form>
@@ -290,7 +292,7 @@ $('wanted').onchange=tick
 $('help').onclick=()=>modal('Aide et confidentialité',`
 <p>Recherche un commerce avec sa ville ou une adresse. Vérifie les horaires auprès du magasin les jours fériés. Le compteur suit le créneau en cours, y compris les pauses. Les heures sont locales au magasin.</p>
 <p>L’exemple utilise des horaires fictifs et des tracés OSRM enregistrés. Les trajets réels sont estimés par OSRM sans trafic en direct. Recalcule après un déplacement.</p>
-<p>Nominatim reçoit les recherches et, pour le tri local, une zone approximative autour du point de référence. Overpass reçoit les coordonnées des adresses explorées, OpenStreetMap les zones visibles et OSRM les points du trajet. Google Maps s’ouvre sur demande. <a href="https://routing.openstreetmap.de/about.html">Données de routage</a></p>
+<p>Photon reçoit les suggestions saisies et une position approximative si disponible. Nominatim reçoit les recherches et, pour le tri local, une zone approximative autour du point de référence. Overpass reçoit les coordonnées des adresses explorées, OpenStreetMap les zones visibles et OSRM les points du trajet. Google Maps s’ouvre sur demande. <a href="https://routing.openstreetmap.de/about.html">Données de routage</a></p>
 <p>Les favoris, recherches, adresses et parcours restent sur cet appareil. Le suivi enregistre le départ et les positions que tu actualises. Les liens partagés contiennent les adresses choisies. Tu peux effacer ou exporter ces données dans les réglages.</p>
 <a href="https://github.com/colonnam/closingSoon">Code et licences</a>`)
 initPlaces({pick,add:addSteps,open:openPlan})
