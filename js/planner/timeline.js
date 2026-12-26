@@ -4,6 +4,7 @@ import {duration} from '../progress.js'
 import {navigation} from '../routing.js'
 import {showMap} from './map.js'
 import {transports} from './controls.js'
+import {conflictTitle,conflictMessage} from './messages.js'
 
 export const colors=['#6941ed','#047e74','#c45015','#1265bd']
 export const zoneOf=p=>p?.zone||Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -49,7 +50,7 @@ export function timeline(run,events){
     return `<div class="choice"><strong>${esc(p.name)} · ${p.priority}/10</strong><small>${esc(reason)}</small><button data-change="${index}">Modifier</button></div>`
   }).join('')
   const feasible=plan.rows.length&&!plan.conflict
-  const title=plan.conflict?'Contraintes incompatibles':running?'Parcours en cours':'Ton parcours'
+  const title=plan.conflict?conflictTitle(plan):running?'Parcours en cours':'Ton parcours'
   const first=stores[plan.rows[0]?.index]
   const end=dest||stores[previous]
   const box=$('planner')
@@ -60,7 +61,7 @@ export function timeline(run,events){
       ${plan.finish!=null?`<div class="numbers"><span>Trajets<b>${duration(travel)}</b></span><span>Visites<b>${minutes(visits)}</b></span><span>Fin<b>${stamp(plan.finish,end)}</b></span></div>
       <small>Durée totale ${duration(plan.finish-start)} · Attente ${wait?duration(wait):'0 min'} · Marge de sécurité ${draft.safety} min</small>`:''}
       ${run.archived?'<p class="notice">Résultat enregistré le '+new Date(run.storedAt).toLocaleString('fr-FR')+' · horaires et trajets à actualiser avant le départ.</p>':''}
-      <p class="notice">${plan.conflict?'Étapes obligatoires en conflit. Essaie un départ plus tôt, une visite plus courte, un autre transport ou une autre priorité.':!first?'Aucune étape réalisable. Vérifie les horaires et le temps de visite.':plan.excluded.length?'Vérifie les étapes écartées avant de partir.':'Toutes les étapes sont réalisables.'}</p>
+      <p class="notice">${plan.conflict?conflictMessage(plan):!first?'Aucune étape réalisable. Vérifie les horaires et le temps de visite.':plan.excluded.length?'Vérifie les étapes écartées avant de partir.':'Toutes les étapes sont réalisables.'}</p>
       ${!running&&feasible?button('launch','Lancer le parcours','primary'):''}
       <div class="pair">${button('modify','Modifier')}${button('again','Recalculer')}</div>
       <small id="liveError" role="status"></small>
@@ -71,7 +72,7 @@ export function timeline(run,events){
       <div class="liveDial" id="liveDial"><div><small>${paused?'En pause':arrived?(plan.rows[0].unbounded?'Avant le départ prévu':'Avant le départ limite'):'Avant l’arrivée prévue'}</small><strong id="remaining" role="timer"></strong></div></div>
       <p id="warning" role="status"></p>
       <button class="primary" id="advance">${paused?'Reprendre':arrived?'J’ai terminé':'Je suis arrivé'}</button>
-      ${paused?'':'<div class="pair">'+button('delay','+ 5 minutes')+button('skip','Passer')+'</div>'+button('pause','Mettre en pause','link')}
+      ${paused?'':'<div class="pair">'+button('delay',arrived?'Rester 5 min de plus':'5 min de retard')+button('skip','Passer')+'</div>'+button('pause','Mettre en pause','link')}
       ${button('relocate','Actualiser ma position','link')}
     </section>`:''}
     ${missing?'<section class="card panel"><h2>Étapes écartées</h2>'+missing+'</section>':''}

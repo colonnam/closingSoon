@@ -10,6 +10,9 @@ import {cleanMap} from './map.js'
 import {timeline,monitor} from './timeline.js'
 import {matrixFor,prepare,eligibleSlots} from './matrix.js'
 import {editStep} from './controls.js'
+import {safeCopy} from './sharing.js'
+import {remaining,remainingVisit,completionPosition} from './transitions.js'
+import {upsertPlan} from './library.js'
 
 function restoreContinuousLimits(saved){
   if(!saved?.plan?.rows)return saved
@@ -78,25 +81,15 @@ function update(fields){
   persist()
   rerender()
 }
-function safeCopy(plan){
-  const copy=structuredClone(plan)
-  if(copy.origin?.accuracy!=null)copy.origin=null
-  delete copy.done
-  delete copy.savedId
-  return copy
-}
 function savePlan(){
   const p=last?.original||draft
   try{validatePlan(p)}catch(e){return toast(e.message)}
   if(!p.stops.length)return toast('Ajoute un magasin.')
   const title=prompt('Nom du parcours',p.name)?.trim()
   if(!title)return
-  p.name=title
-  p.savedId??=crypto.randomUUID()
-  const index=plans.findIndex(item=>item.savedId===p.savedId)
-  const copy=structuredClone(p)
-  if(index<0)plans.push(copy)
-  else plans[index]=copy
+  const copy=upsertPlan(plans,p,title)
+  p.name=copy.name
+  p.savedId=copy.savedId
   save('plans',plans)
   if(last){last.original.savedId=p.savedId;archive(last)}
   if(!last||!last.running)draft=p
@@ -157,10 +150,6 @@ export function openPlan(p){
     close()
     dispatchEvent(new Event('hashchange'))
   })
-}
-
-function remaining(run){
-  return run.original.stops.filter(s=>!run.done.some(d=>d.id===s.id))
 }
 
 export function addSteps(rows){
@@ -233,11 +222,9 @@ async function compute(original,changes={}){
     let costs=matrix
     if(locked){
       const index=next.stops.findIndex(p=>p.id===locked)
-      const current=run.plan.rows[0]
       if(index<0)throw Error('Étape introuvable.')
       const stop=task.stops[index]
-      const requested=changes.finish??(current.end+Math.max(0,run.paused?start-run.paused:0))
-      const left=Math.max(1,Math.ceil((requested-start)/minute))
+      const left=remainingVisit(run,start,changes.finish)
       const slot=stop.slots.find(s=>s.start<=start && s.end>=start+left*minute+task.safety*minute)
       if(!slot)throw Error('Le créneau ne permet plus cette visite. Termine ou passe cette étape.')
       Object.assign(stop,{auto:false,duration:left,slots:[slot]})
@@ -249,11 +236,11 @@ async function compute(original,changes={}){
     const plan=await solve({...task,matrix:costs},signal,notify)
     signal.throwIfAborted()
     if(locked && next.stops[plan.rows[0]?.index]?.id!==locked)throw Error('La prolongation est incompatible avec le parcours.')
-    const proposal={departure,draft:next,original,plan,distances,start,running,done,arrived:locked?start:null,paused:null,until:task.until}
+    const proposal={departure,draft:next,original,plan,distances,start,running,done,arrived:locked?(run.arrived??start):null,paused:null,until:task.until}
     if(running){
       const dropped=run?.plan.rows.map(r=>run.draft.stops[r.index]).filter(p=>!done.some(d=>d.id===p.id)&&!plan.rows.some(r=>next.stops[r.index].id===p.id))||[]
       const added=plan.rows.map(r=>next.stops[r.index]).filter(p=>!run?.plan.rows.some(r=>run.draft.stops[r.index].id===p.id))
-      const report=[dropped.length?'Étapes retirées · '+dropped.map(p=>p.name).join(', '):'',added.length?'Réintégration · '+added.map(p=>p.name).join(', '):'',plan.conflict?'Une étape obligatoire est compromise.':''].filter(Boolean).join('\n')
+      const report=[dropped.length?'Étapes retirées · '+dropped.map(p=>p.name).join(', '):'',added.length?'Réintégration · '+added.map(p=>p.name).join(', '):'',plan.conflict?(plan.exact?'Une étape obligatoire est compromise.':'Aucune solution complète trouvée dans le temps de calcul.'):''].filter(Boolean).join('\n')
       if(report && !confirm(report+'\nAfficher cette proposition ?'))return
       proposal.running=!!plan.rows.length&&!plan.conflict
       if(!proposal.running){
@@ -279,7 +266,7 @@ async function compute(original,changes={}){
 function recalculate(changes={}){
   if(!run)return compute(structuredClone(draft))
   const original=structuredClone(changes.original||run.original)
-  if(run.arrived && !changes.done && !changes.origin){
+  if(run.arrived && !changes.done){
     const first=run.plan.rows[0]
     const shop=run.draft.stops[first.index]
     changes.lock=shop.id
@@ -307,18 +294,18 @@ function action(type){
     return
   }
   if(type==='skip'&&!confirm('Passer '+store.name+(store.priority===10?' malgré la priorité obligatoire':'')+' ?'))return
-  const origin={lat:store.lat,lon:store.lon,name:store.name,zone:store.zone}
+  const origin=completionPosition(run,store,type)
   const done=run.done.concat({id:store.id,name:store.name,at:time,skipped:type==='skip'})
-  if(!run.plan.rows.slice(1).length && !remaining({...run,done}).some(shop=>!run.plan.excluded.some(x=>run.draft.stops[x.index].id===shop.id)))return finish(done)
-  recalculate({done,origin:type==='skip'&&!run.arrived?run.draft.origin:origin,start:time})
+  if(!run.plan.rows.slice(1).length && !remaining({...run,done}).some(shop=>!run.plan.excluded.some(x=>run.draft.stops[x.index].id===shop.id)))return finish(done,origin)
+  recalculate({done,origin,start:time})
 }
 
-function finish(done){
+function finish(done,position){
   const end=run.draft.returnHome?run.original.origin:run.draft.endPoint
   const box=modal('Fin du parcours','<p id="finished"></p>')
   $('finished').textContent=done.filter(s=>!s.skipped).length+' visite(s) terminée(s) · '+done.filter(s=>s.skipped).length+' passée(s).'
   if(end){
-    const from=run.draft.stops[run.plan.rows[0].index]
+    const from=position||run.draft.origin
     const a=document.createElement('a')
     a.className='secondary'
     a.href=navigation(from,end,run.draft.mode)
@@ -338,6 +325,7 @@ function finish(done){
 }
 
 function extend(){
+  if(!run.arrived)return recalculate({start:Date.now()+5*minute})
   const first=run.plan.rows[0]
   const store=run.draft.stops[first.index]
   const now=Date.now()

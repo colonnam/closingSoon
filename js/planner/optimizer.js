@@ -98,7 +98,7 @@ export function optimize(task,progress=()=>{}){
     else if(!visit(task,size,index,start,0))reason='Arrivée trop tardive ou marge insuffisante.'
     else if(!visit(task,size,index,start,times[index]))reason='Créneau trop court pour la visite.'
     else if(!simulate(task,[index],times))reason='Fin de parcours ou retour impossible.'
-    else if(item.priority===10)reason='Conflit entre étapes obligatoires ou ordre imposé.'
+    else if(item.priority===10)reason=exact?'Conflit entre étapes obligatoires ou ordre imposé.':'Étape obligatoire non intégrée dans le temps de recherche.'
     else if(!exact)reason='Étape écartée dans la meilleure solution trouvée.'
     return {index,reason}
   })

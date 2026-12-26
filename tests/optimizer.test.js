@@ -3,12 +3,25 @@ import assert from 'node:assert/strict'
 import {optimize} from '../js/planner/optimizer.js'
 import {minute as m,simulate,minima} from '../js/planner/simulator.js'
 import {prepare} from '../js/planner/matrix.js'
+import {conflictTitle,conflictMessage} from '../js/planner/messages.js'
 
 function scenario(n){
   const stops=Array.from({length:n},()=>({priority:5,duration:10,slots:[{start:0,end:240*m}]}))
   const matrix=Array.from({length:n+1},(_,i)=>stops.concat(null).map((_,j)=>i===j?0:5*m))
   return {stops,matrix,start:0,until:240*m,safety:0}
 }
+test('les messages distinguent recherche exhaustive et résultat approché',()=>{
+  for(const n of [8,15,50]){
+    const p=scenario(n)
+    for(const stop of p.stops){stop.priority=10;stop.slots=[]}
+    const result=optimize(p)
+    assert(result.conflict)
+    assert.equal(result.exact,n<=15)
+    assert.match(conflictTitle(result),/Contraintes incompatibles|Solution complète introuvable/)
+    assert.match(conflictMessage(result),result.exact?/en conflit/:/temps de calcul/)
+  }
+  assert.match(conflictMessage({exact:false}),/Aucune solution.*trouvée/)
+})
 test('C ferme en premier à 18 h, la meilleure visite suivante est B',()=>{
   const p=scenario(3)
   p.matrix=[[0,8,12,6],[8,0,7,10],[12,7,0,15],[5,12,15,0]].map(r=>r.map(t=>t*m))
