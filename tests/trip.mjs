@@ -68,6 +68,16 @@ try{
  await shot('form')
  console.log((await read('#planner')).slice(0,450))
  await click('#chooseStart')
+ await page.evaluate(()=>{
+   window.originalGetPosition=navigator.geolocation.getCurrentPosition
+   navigator.geolocation.getCurrentPosition=(success,error)=>error({code:1})
+ })
+ await page.getByRole('button',{name:'Ma position Autoriser pour ce départ'}).click()
+ await page.getByRole('status').filter({hasText:'Accès à la position refusé'}).waitFor()
+ await page.evaluate(()=>{navigator.geolocation.getCurrentPosition=window.originalGetPosition})
+ await page.getByRole('button',{name:'Ma position Autoriser pour ce départ'}).click()
+ await page.waitForFunction(()=>document.querySelector('#chooseStart')?.textContent.includes('Ma position'))
+ await click('#chooseStart')
  await click('#body .choice')
  await page.fill('#lookup input','Paris')
  await page.press('#lookup input','Enter')

@@ -1,4 +1,4 @@
-import {$,escape as esc,modal,close,choice,toast} from '../ui.js'
+import {$,escape as esc,modal,close,choice} from '../ui.js'
 import {favorites,prefs,coordinates,match} from '../core/storage.js'
 import {lookup,editHours,explore} from '../views/places.js'
 import {locate} from '../geolocation.js'
@@ -52,15 +52,22 @@ export function endpoint(title,callback,gps=false){
   const box=modal(title,'<p>Les points du parcours sont envoyés à OSRM. Le départ est enregistré sur cet appareil avec le brouillon. Une position GPS est retirée des liens partagés.</p>')
   choice(box,'Saisir une adresse','Rue et ville',()=>lookup(title,callback,true))
   if(gps)choice(box,'Ma position','Autoriser pour ce départ',async()=>{
+    button.disabled=true
+    message.textContent='Localisation en cours… Autorise l’accès si le navigateur te le demande.'
     try{
       const data=await locate()
-      if(box.contains(button)&&document.querySelector('dialog').open){
+      if(button.isConnected&&document.querySelector('dialog').open){
         close()
         callback({...data,name:'Ma position'})
       }
-    }catch(e){toast(e.message)}
+    }catch(e){
+      if(button.isConnected){message.textContent=e.message;button.disabled=false}
+    }
   })
-  const button=box.lastChild
+  const button=box.lastElementChild
+  const message=document.createElement('p')
+  message.setAttribute('role','status')
+  if(gps)box.append(message)
   if(prefs.home)choice(box,'Adresse favorite',prefs.home.name,()=>{close();callback(prefs.home)})
   for(const p of favorites.filter(coordinates))choice(box,p.name,p.label,()=>{close();callback(p)})
 }
