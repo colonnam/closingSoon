@@ -281,3 +281,7 @@ main>section{flex-shrink:0}
 
 #updateNotice{position:fixed;bottom:calc(var(--bottom) + 10px);left:50%;transform:translateX(-50%);z-index:11;background:var(--ink);color:var(--paper);border-radius:14px;padding:8px 14px;display:flex;align-items:center;gap:14px;max-width:95vw}
 #updateNotice button{color:inherit;text-decoration:underline}
+
+.searchResult{display:flex;align-items:center;gap:12px;border-top:1px solid var(--border)}
+.searchResult .choice{flex:1;min-width:0;border:0}
+.searchResult .mini{min-width:44px;min-height:44px;border-radius:12px;color:var(--accent);font-size:24px}

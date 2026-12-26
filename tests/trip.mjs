@@ -29,7 +29,10 @@ const intercept=async r=>{
   const legs=points.slice(1).map((p,i)=>({steps:[{geometry:{coordinates:[points[i],p]}}]}))
   return r.fulfill({json:{routes:[{legs}]}})
  }
- if(url.pathname.includes('search'))return r.fulfill({json:[{name:'Paris',address:{city:'Paris'},lat:'48.86',lon:'2.37',display_name:'Paris, France'}]})
+ if(url.pathname.includes('search')){
+  if(url.searchParams.get('q')==='Commerce Test')return r.fulfill({json:[{name:'Commerce Test',category:'shop',type:'supermarket',address:{city:'Paris'},lat:'48.86',lon:'2.37',display_name:'Commerce Test, Paris',extratags:{opening_hours:'24/7'}}]})
+  return r.fulfill({json:[{name:'Paris',address:{city:'Paris'},lat:'48.86',lon:'2.37',display_name:'Paris, France'}]})
+ }
  return r.abort()
 }
 await page.route(/^https:\/\//,intercept)
@@ -40,6 +43,14 @@ try{
  await page.waitForTimeout(500)
  await shot('home')
  assert.deepEqual(errors,[])
+ await page.fill('#query','Commerce Test')
+ await page.press('#query','Enter')
+ await page.waitForSelector('#results .searchResult .mini')
+ await click('#results .searchResult .mini')
+ await page.waitForSelector('#tripForm')
+ assert.match(await read('#planner'),/Commerce Test/)
+ await page.evaluate(()=>localStorage.removeItem('cs-draft'))
+ await page.reload()
  await page.evaluate(shops=>{
    localStorage.setItem('cs-favorites',JSON.stringify(shops))
  },shops)

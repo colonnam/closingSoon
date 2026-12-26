@@ -148,7 +148,9 @@ async function results(query,departure=false){
     if(!active(box)) return
     box.textContent=rows.length?'':'Aucun résultat. Essaie avec la rue et la ville.'
     for(const p of rows){
-      choice(box,p.name,p.sub,()=>{
+      const row=document.createElement('div')
+      row.className='searchResult'
+      choice(row,p.name,p.sub,()=>{
         if(departure){
           close()
           start={name:p.name,lat:p.lat,lon:p.lon}
@@ -156,6 +158,16 @@ async function results(query,departure=false){
         }else if(p.business) pick(p)
         else addressResults(p,pick)
       })
+      if(!departure && p.business && coordinates(p)){
+        const add=document.createElement('button')
+        add.className='mini'
+        add.type='button'
+        add.textContent='+'
+        add.setAttribute('aria-label','Ajouter '+p.name+' au parcours')
+        add.onclick=()=>{close();addSteps([p])}
+        row.append(add)
+      }
+      box.append(row)
     }
   }catch(e){box.textContent=e.message}
   if(!active(box)) return
