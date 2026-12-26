@@ -151,9 +151,12 @@ try{
  }
  await page.evaluate(()=>{
    const run=JSON.parse(localStorage.getItem('cs-active'))
-   delete run.departure
-   run.plan.rows[0].start=run.start+86400000
-   run.plan.rows[0].wait=3600000
+   run.departure=run.start=Date.parse('2026-03-02T01:49:00+01:00')
+   const row=run.plan.rows[0]
+   run.draft.stops[row.index].hours='Mo-Su 06:00-02:00'
+   row.start=Date.parse('2026-03-02T06:00:00+01:00')
+   row.end=row.start+15*60000
+   row.wait=226*60000
    localStorage.setItem('cs-active',JSON.stringify(run))
  })
  await page.reload()

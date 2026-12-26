@@ -91,7 +91,9 @@ export function optimize(task,progress=()=>{}){
   const excluded=indexes.filter(i=>!retained.includes(i)).map(index=>{
     const item=stops[index]
     let reason='Cette visite compromet une étape prioritaire ou allonge le parcours.'
-    if(!item.slots.length)reason='Aucune ouverture restante avant la fin du parcours ce jour-là.'
+    if(item.nightClose && (!item.slots.length || (Number.isFinite(matrix[size][index]) && !visit(task,size,index,start,times[index]))))
+      reason='Visite impossible dans le temps disponible. Fermeture à '+item.nightClose+' · aucune attente de la réouverture.'
+    else if(!item.slots.length)reason='Aucune ouverture restante avant la fin du parcours ce jour-là.'
     else if(!Number.isFinite(matrix[size][index]))reason='Trajet inaccessible depuis le départ.'
     else if(!visit(task,size,index,start,0))reason='Arrivée trop tardive ou marge insuffisante.'
     else if(!visit(task,size,index,start,times[index]))reason='Créneau trop court pour la visite.'

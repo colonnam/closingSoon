@@ -1,4 +1,4 @@
-const version='closingsoon-v2.0.5'
+const version='closingsoon-v2.0.6'
 const files=['./','index.html','vendor/app.js','vendor/worker.js','vendor/leaflet.js','vendor/leaflet.css','css/main.css','css/mobile.css','assets/dm-sans.woff2','assets/space-grotesk.woff2','assets/logo.svg','manifest.webmanifest','assets/icon-192.png','assets/icon-512.png']
 const urls=files.map(file=>new URL(file,self.registration.scope).href)
 self.addEventListener('install',event=>{

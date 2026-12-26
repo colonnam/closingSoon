@@ -1,7 +1,8 @@
 import {services,profiles} from '../config.js'
 import {request} from '../search.js'
 import {route} from '../routing.js'
-import {schedule} from '../schedule.js'
+import {schedule,clock} from '../schedule.js'
+import {TZDate} from '@date-fns/tz'
 
 const matrices=new Map()
 const point=p=>[+p.lon,+p.lat].join(',')
@@ -44,20 +45,30 @@ export async function matrixFor(points,mode,signal,notify){
   return value
 }
 
+export function eligibleSlots(shop,departure){
+  const plan=schedule(shop,departure)
+  const local=new TZDate(departure,shop.zone)
+  const midnight=local.setHours(0,0,0,0)
+  const tomorrow=local.setHours(24,0,0,0)
+  // After midnight the current night shift belongs to the previous opening day.
+  const night=plan.slots.find(s=>s.start<midnight && s.end>departure && s.end!==plan.limit)
+  const slots=night?[night]:plan.slots.filter(s=>s.start<tomorrow && s.end>departure)
+  return {slots,limit:plan.limit,night}
+}
+
 export function prepare(draft,start,departure=start){
-  // The departure day selects openings. A night shift keeps its actual closing time.
-  const nextDay=new Date(departure).setHours(24,0,0,0)
   const until=draft.until??Number.MAX_SAFE_INTEGER
   if(until<=start)throw Error('Choisis une heure de fin après le départ.')
   const stops=draft.stops.map(shop=>{
-    let slots
+    let slots,nightClose
     try{
-      const plan=schedule(shop,departure)
-      slots=plan.slots.filter(slot=>slot.end>start && slot.start<Math.min(nextDay,until)).map(slot=>({
+      const plan=eligibleSlots(shop,departure)
+      if(plan.night)nightClose=clock(plan.night.end,shop.zone)
+      slots=plan.slots.filter(slot=>slot.end>start && slot.start<until).map(slot=>({
         start:slot.start,end:slot.end,continuous:slot.end===plan.limit
       }))
     }catch{throw Error('Complète les horaires de '+shop.name+' avant le calcul.')}
-    return {slots,priority:shop.priority,auto:shop.auto,min:shop.min,max:shop.max,duration:shop.duration}
+    return {slots,nightClose,priority:shop.priority,auto:shop.auto,min:shop.min,max:shop.max,duration:shop.duration}
   })
   const points=[...draft.stops,draft.origin]
   let destination=null

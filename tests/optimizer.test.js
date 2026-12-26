@@ -136,6 +136,33 @@ test('à 17 h, C reste le jour même en automatique ou déclenche un conflit',()
   assert.deepEqual(optimize(task).excluded.map(x=>x.index),[2])
 })
 
+test('à 1 h 49 la brasserie ferme à 2 h, sans report au service de 6 h',()=>{
+  const departure=Date.parse('2026-12-26T01:49:00+01:00')
+  const stops=['24/7','Mo-Su 06:00-02:00'].map((hours,i)=>({
+    name:i?'Brasserie':'Station',zone:'Europe/Paris',hours,duration:15,priority:i?8:5,min:5
+  }))
+  const solve=(start=departure)=>{
+    const {task}=prepare({stops,safety:5},start,departure)
+    task.matrix=[[0,45000,8*m],[45000,0,8*m],[8*m,8*m,0]]
+    return optimize(task)
+  }
+  const result=solve()
+  assert.deepEqual(result.rows.map(row=>row.index),[0])
+  assert.equal(result.rows[0].unbounded,true)
+  assert.match(result.excluded[0].reason,/02:00/)
+  stops[1].priority=10
+  assert.equal(solve().conflict,true)
+  assert.equal(solve(departure+30*m).conflict,true)
+  stops[1].auto=true
+  const earlier=departure-12*m
+  const {task}=prepare({stops,safety:5},earlier)
+  task.matrix=[[0,45000,8*m],[45000,0,8*m],[8*m,8*m,0]]
+  const visit=optimize(task).rows[0]
+  assert.equal(visit.index,1)
+  assert.equal(visit.maximum,10)
+  assert.equal(visit.wait,0)
+})
+
 test('sans fermeture ni heure de fin, une visite automatique reste au minimum',()=>{
   const p=scenario(1)
   p.until=Number.MAX_SAFE_INTEGER

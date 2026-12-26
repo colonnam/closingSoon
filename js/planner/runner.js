@@ -3,12 +3,12 @@ import {navigation} from '../routing.js'
 import {$,modal,close,toast,choice,share,load,save,escape as esc} from '../ui.js'
 import {prefs,plans,coordinates,match,fresh,step,validatePlan} from '../core/storage.js'
 import {navigate} from '../core/navigation.js'
-import {minute,schedule} from '../schedule.js'
+import {minute} from '../schedule.js'
 import {locate} from '../geolocation.js'
 import {formView} from './form.js'
 import {cleanMap} from './map.js'
 import {timeline,monitor} from './timeline.js'
-import {matrixFor,prepare} from './matrix.js'
+import {matrixFor,prepare,eligibleSlots} from './matrix.js'
 import {editStep} from './controls.js'
 
 function restoreContinuousLimits(saved){
@@ -25,22 +25,19 @@ function restoreContinuousLimits(saved){
 let draft=load('draft',null)||fresh()
 let run=restoreContinuousLimits(load('active',null))
 function usesLaterOpening(saved){
-  if(saved.departure!=null)return false
-  const nextDay=new Date(saved.start).setHours(24,0,0,0)
+  const departure=saved.departure??saved.start
   return saved.plan.rows.some(row=>{
-    if(row.start<nextDay)return false
-    if(row.wait>0)return true
     try{
-      return !schedule(saved.draft.stops[row.index],saved.start).slots.some(slot=>slot.start<nextDay && slot.end>=row.end)
+      return !eligibleSlots(saved.draft.stops[row.index],departure).slots.some(slot=>slot.start<=row.start && row.start<slot.end && slot.end>=row.end)
     }catch{return true}
   })
 }
 if(run && usesLaterOpening(run)){
-  draft={...run.original,stops:remaining(run),origin:run.draft.origin,done:run.done,start:run.start,until:null}
+  draft={...run.original,stops:remaining(run),origin:run.draft.origin,done:run.done,start:run.start,departure:run.departure??run.start}
   save('draft',draft)
   run=null
   save('active',null)
-  toast('Ancien parcours sur plusieurs jours. Vérifie le départ et relance le calcul.')
+  toast('Une visite attendait une réouverture. Vérifie le départ et relance le calcul.')
 }
 let last,controller
 const persist=()=>save('draft',draft)
