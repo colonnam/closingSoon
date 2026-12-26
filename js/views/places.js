@@ -122,7 +122,8 @@ export function lookup(title,callback,addressOnly=false,departure=null){
     $('options').hidden=true
     list.textContent='Recherche en cours…'
     const form=e.target
-    form.lastElementChild.disabled=true
+    const submit=form.querySelector('button')
+    submit.disabled=true
     try{
       const origin=addressOnly?null:departure||await searchOrigin()
       const data=await search(value,origin)
@@ -135,7 +136,7 @@ export function lookup(title,callback,addressOnly=false,departure=null){
         })
       }
     }catch(err){list.textContent=err.message}
-    finally{form.lastElementChild.disabled=false}
+    finally{submit.disabled=false}
   }
   suggestions($('lookup').elements[0],$('lookup'),async()=>addressOnly?null:departure||await searchOrigin())
   $('lookup').elements[0].focus()
